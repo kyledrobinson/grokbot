@@ -1,0 +1,1855 @@
+{
+ "run_id": "MM-20261211-0900-v1.0.1",
+ "shadow_only": true,
+ "paper_only": true,
+ "affects_official_v3": false,
+ "cutoff_ts": "2026-12-11T14:00:00.000Z",
+ "cutoff_toronto": "2026-12-11 09:00 EST",
+ "knowledge_ts": "2026-12-11T14:07:00.000Z",
+ "run_started_ts": "2026-12-11T14:10:05.520Z",
+ "created_ts": "2026-12-11T14:10:10.004Z",
+ "config_version": "math-momentum-v1.0.1",
+ "config_hash": "4ce2d4cfad2083389c06a84640dc5e67424386f3ece0d262bfa15de4994b754a",
+ "code_hash": "c4229ff699afbd734a46409d942fc653f8811b53f9dbc9fe685f6687602b5aa7",
+ "spec": "research/math-momentum-structures-v1.md (Math-inspired uphill momentum structures v1.1, reevaluated 2026-10-08)",
+ "training_cutoff_ts": "2026-12-11T13:45:00.000Z",
+ "action": "WAIT",
+ "decisive_gate": "ev_lcb_positive",
+ "reason": "EV_LCB_POSITIVE",
+ "decisive_gate_explanation": "The best opportunity (LONG BTC) has a conservative net EV of $-0.248 after real Jupiter costs (stressed), which is below zero, so WAIT has the higher value.",
+ "research_position_before": "FLAT",
+ "research_position_after": "FLAT",
+ "position_choice_note": "Research book starts FLAT. Crypto Captain's separate paper ledger ETH long (opened 2026-10-10 10:34 ET @ 2,503.93) is not this research book's position; it belongs to a different ledger and strategy, and inheriting it would mix books.",
+ "assets": {
+  "BTC": {
+   "market": "BTC",
+   "cutoff_ts": "2026-12-11T14:00:00.000Z",
+   "horizon": "15m",
+   "target_end_ts": "2026-12-11T14:15:00.000Z",
+   "event_ts": "2026-12-11T14:00:00.000Z",
+   "received_ts": "2026-12-11T14:00:05.928Z",
+   "training_cutoff_ts": "2026-12-11T13:45:00.000Z",
+   "p_up": 0.1925038393600865,
+   "p_flat": 0.6135406861365311,
+   "p_range": 0.6135406861365311,
+   "p_down": 0.19395547450338246,
+   "sub_model_probs": {
+    "price": [
+     0.13856729272653778,
+     0.715454893162546,
+     0.14597781411091637
+    ],
+    "regime": [
+     0.045852543367407975,
+     0.9096195362274988,
+     0.044527920405093326
+    ],
+    "relative": [
+     0.09504847516729653,
+     0.8016950371528443,
+     0.1032564876798592
+    ],
+    "baseline": [
+     0.09504550050556117,
+     0.8016936299292214,
+     0.10326086956521739
+    ]
+   },
+   "uphill_score": -0.4846568899160497,
+   "uphill_slope": -0.551076303097399,
+   "uphill_thresholds": {
+    "theta_U": 0.3318867519776396,
+    "theta_S": 0.35852801132861456,
+    "theta_U_short": -0.37836080710781056,
+    "theta_S_short": -0.3669297557461177,
+    "median_atr_pct": 0.0028095269875344797
+   },
+   "uphill_candidate": "SHORT",
+   "ballistic_persistence": -0.17391646055508725,
+   "ballistic_B": -0.33488753999535625,
+   "path_efficiency_4h": 0.26970152253174495,
+   "conformal_set": [
+    "UP",
+    "RANGE",
+    "DOWN"
+   ],
+   "confidence_margin": 0.41958521163314866,
+   "model_disagreement": 0.002373643101368665,
+   "effective_sample_size": 48.31755994874459,
+   "ev_long_net": -0.19090219898988037,
+   "ev_short_net": -0.18594093220005123,
+   "ev_wait": 0.0,
+   "ev_long_lcb": -0.24755556061541167,
+   "ev_short_lcb": -0.24259429382558254,
+   "ev_lcb": -0.24259429382558254,
+   "ev_with_base_costs": {
+    "ev_long_net": -0.1543112763932326,
+    "ev_short_net": -0.14956296113163417,
+    "ev_long_lcb": -0.21096463801876392,
+    "ev_short_lcb": -0.20621632275716548
+   },
+   "ev_detail": {
+    "class_stats_15m_logret": [
+     {
+      "mean": 0.005302898452849336,
+      "se": 0.00015052657082388586,
+      "n": 763
+     },
+     {
+      "mean": -3.075201870166738e-05,
+      "se": 1.3759000792957954e-05,
+      "n": 6529
+     },
+     {
+      "mean": -0.005279128396784567,
+      "se": 0.00013299161040883296,
+      "n": 822
+     }
+    ],
+    "atr_scale": 1.450537000721128,
+    "expected_return": -3.184676599937989e-05,
+    "expected_return_se": 0.0006887946702192258,
+    "notional_usd": 49.99999999999999,
+    "se_usd": 0.03443973351096128
+   },
+   "costs_long": {
+    "open_fee": 0.029999931421853174,
+    "open_price_impact": 0.005000991174794587,
+    "network_open": 0.00124,
+    "collateral_conversion": 0.030062092899968102,
+    "close_fee_est": 0.029999931421853174,
+    "close_price_impact_est": 0.005000991174794587,
+    "network_close_est": 0.00124,
+    "borrow_hold": 0.00017499999999999997,
+    "borrow_hourly_pct": 0.0014,
+    "modeled_slippage": 0.049999999999999996,
+    "total_base": 0.15271893809326362,
+    "total_stressed": 0.18930986068991137,
+    "open_side": 0.06630301549661587,
+    "notional_usd": 49.99999999999999,
+    "entry_price_quote": 63963.360066
+   },
+   "costs_short": {
+    "open_fee": 0.03000025945953576,
+    "open_price_impact": 0.005000711608881312,
+    "network_open": 0.001202,
+    "collateral_conversion": 0.02866185729476901,
+    "close_fee_est": 0.03000025945953576,
+    "close_price_impact_est": 0.005000711608881312,
+    "network_close_est": 0.001202,
+    "borrow_hold": 8.750000000000001e-05,
+    "borrow_hourly_pct": 0.0007,
+    "modeled_slippage": 0.05,
+    "total_base": 0.15115529943160316,
+    "total_stressed": 0.18753327050002022,
+    "open_side": 0.06486482836318609,
+    "notional_usd": 50.00000000000001,
+    "entry_price_quote": 63926.627451
+   },
+   "quote_long": {
+    "status": "STALE",
+    "quote_id": "QT-DC-20261119-0900-BTC-A-long-1",
+    "quoted_at": "2026-11-19T14:00:10.503Z",
+    "live_error": "dule._load (node:internal/modules/cjs/loader:1341:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.require (node:internal/modules/cjs/loader:1674:12)\n    at require (node:internal/modules/helpers:157:16)\n    at Object.<anonymous> (/workspace/perps-fees/lib.js:3:57)\n    at Module._compile (node:internal/modules/cjs/loader:1929:14) {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: [ '/workspace/perps-fees/lib.js', '/workspace/perps-fees/bin/quote' ]\n}\n\nNode.js v24.22.1\n"
+   },
+   "quote_short": {
+    "status": "STALE",
+    "quote_id": "QT-DC-20261119-0645-BTC-B-short-1",
+    "quoted_at": "2026-11-19T11:51:58.358Z",
+    "live_error": "dule._load (node:internal/modules/cjs/loader:1341:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.require (node:internal/modules/cjs/loader:1674:12)\n    at require (node:internal/modules/helpers:157:16)\n    at Object.<anonymous> (/workspace/perps-fees/lib.js:3:57)\n    at Module._compile (node:internal/modules/cjs/loader:1929:14) {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: [ '/workspace/perps-fees/lib.js', '/workspace/perps-fees/bin/quote' ]\n}\n\nNode.js v24.22.1\n"
+   },
+   "prob_lcb": {
+    "LONG": {
+     "p_cal": 0.1925038393600865,
+     "bin_n": 674,
+     "bin_hits": 155,
+     "wilson_lcb": 0.1997840114008096,
+     "base_rate": 0.09504550050556117,
+     "passes": true
+    },
+    "SHORT": {
+     "p_cal": 0.19395547450338246,
+     "bin_n": 661,
+     "bin_hits": 166,
+     "wilson_lcb": 0.2195763632019161,
+     "base_rate": 0.10326086956521739,
+     "passes": true
+    }
+   },
+   "opportunity": {
+    "LONG": {
+     "market": "BTC",
+     "side": "LONG",
+     "ev_lcb": -0.24755556061541167,
+     "ev_net": -0.19090219898988037,
+     "es95_usd": 0.6345093181994904,
+     "cost_stressed_usd": 0.18930986068991137,
+     "calibration_quality": 0.0,
+     "data_quality": 0.5,
+     "Q": -0.0
+    },
+    "SHORT": {
+     "market": "BTC",
+     "side": "SHORT",
+     "ev_lcb": -0.24259429382558254,
+     "ev_net": -0.18594093220005123,
+     "es95_usd": 0.6345093181994904,
+     "cost_stressed_usd": 0.18753327050002022,
+     "calibration_quality": 0.0,
+     "data_quality": 0.5,
+     "Q": -0.0
+    }
+   },
+   "kelly_display_only": {
+    "b": 0.9955175351223261,
+    "p_lcb": 0.2195763632019161,
+    "f_star": -0.5643612463974848,
+    "quarter_kelly": -0.1410903115993712,
+    "controls_size": false
+   },
+   "switch_cost_usd": 0.15115529943160316,
+   "hysteresis_buffer": 0.04302182183435633,
+   "data_quality": {
+    "latest_bar_at_cutoff": true,
+    "no_missing_1m_in_24h_lookback": true,
+    "secondary_provider_present": true,
+    "provider_disagreement_pct": 0.05795146511098359,
+    "provider_disagreement_ok": true,
+    "features_finite": true,
+    "hourly_bar_fresh": true,
+    "pass": true
+   },
+   "planned_loss_usd": 0.39307600318707786,
+   "absent_inputs": {
+    "order_flow": null,
+    "funding": null,
+    "open_interest": null,
+    "liquidations": null,
+    "basis": null,
+    "news": null,
+    "whale": null
+   },
+   "context_labels": {
+    "ema50_1h": "below",
+    "ema200_1h": "below"
+   },
+   "features_raw": {
+    "r15m": -0.0025926375980827032,
+    "r1h": -0.003701346964156471,
+    "r4h": -0.00603180980772855,
+    "dEMA50_1h": -0.0021052103049065546,
+    "dVWAP": -0.0025419103182122704,
+    "volRatio_s": -0.17754690640460113,
+    "ATRrank_s": 0.49702380952380953,
+    "relBTC_1h": 0.0,
+    "relBTC_24h": 0.0,
+    "volRatio_u": 0.17754690640460113,
+    "ATRrank_u": -0.49702380952380953,
+    "close": 46583.18,
+    "vwap": 46701.89202120875,
+    "atr_pct": 0.00407532284994333,
+    "BP": -0.17391646055508725,
+    "B": -0.33488753999535625,
+    "E": 0.26970152253174495,
+    "trend50": -1.0,
+    "trend200": -1.0,
+    "hour_age_min": 0.0
+   },
+   "session_close": {
+    "sample_ts": "2026-12-11T14:00:00.000Z",
+    "target_end_ts": "2026-12-11T17:00:00.000Z",
+    "momentum_bucket_4h": -1.0,
+    "p_up": 0.24736842105263157,
+    "p_range": 0.4421052631578947,
+    "p_down": 0.3105263157894737,
+    "conformal_set": [
+     "UP",
+     "RANGE",
+     "DOWN"
+    ],
+    "n_prior_samples": 365,
+    "n_oos": 359,
+    "oos_brier_model": 0.6603812013988234,
+    "oos_brier_unconditional": 0.655323478397535
+   },
+   "action": "WAIT",
+   "reason": "EV_LCB_POSITIVE",
+   "config_version": "math-momentum-v1.0.1",
+   "features_hash": "852c19aecfc182ace11bc2b0cf7d9fa281b8bdac261cef5fa10b15aba6af30c4",
+   "outcome": null,
+   "resolved_ts": null
+  },
+  "ETH": {
+   "market": "ETH",
+   "cutoff_ts": "2026-12-11T14:00:00.000Z",
+   "horizon": "15m",
+   "target_end_ts": "2026-12-11T14:15:00.000Z",
+   "event_ts": "2026-12-11T14:00:00.000Z",
+   "received_ts": "2026-12-11T14:00:08.728Z",
+   "training_cutoff_ts": "2026-12-11T13:45:00.000Z",
+   "p_up": 0.21654726913609995,
+   "p_flat": 0.5573257417514079,
+   "p_range": 0.5573257417514079,
+   "p_down": 0.22612698911249218,
+   "sub_model_probs": {
+    "price": [
+     0.14286224355865842,
+     0.7108775223000051,
+     0.14626023414133663
+    ],
+    "regime": [
+     0.07225050216558912,
+     0.8577818260736273,
+     0.06996767176078357
+    ],
+    "relative": [
+     0.12499083482218384,
+     0.7274729256199901,
+     0.14753623955782597
+    ],
+    "baseline": [
+     0.11943882709807886,
+     0.7521486349848332,
+     0.12841253791708795
+    ]
+   },
+   "uphill_score": -0.37390899750909756,
+   "uphill_slope": -0.9609099051475715,
+   "uphill_thresholds": {
+    "theta_U": 0.39781294422574104,
+    "theta_S": 0.43984652702947347,
+    "theta_U_short": -0.4612532129590793,
+    "theta_S_short": -0.4383572586178933,
+    "median_atr_pct": 0.0037274782668106094
+   },
+   "uphill_candidate": "NONE",
+   "ballistic_persistence": -0.23244636136334687,
+   "ballistic_B": -0.46050657556831015,
+   "path_efficiency_4h": 0.25478498632861035,
+   "conformal_set": [
+    "UP",
+    "RANGE",
+    "DOWN"
+   ],
+   "confidence_margin": 0.33119875263891574,
+   "model_disagreement": 0.0016487406172894386,
+   "effective_sample_size": 418.5604958216961,
+   "ev_long_net": -0.18993460437776935,
+   "ev_short_net": -0.15497412229554497,
+   "ev_wait": 0.0,
+   "ev_long_lcb": -0.20622275495069664,
+   "ev_short_lcb": -0.17126227286847226,
+   "ev_lcb": -0.17126227286847226,
+   "ev_with_base_costs": {
+    "ev_long_net": -0.15303854262946473,
+    "ev_short_net": -0.11837582203500253,
+    "ev_long_lcb": -0.16932669320239202,
+    "ev_short_lcb": -0.1346639726079298
+   },
+   "ev_detail": {
+    "class_stats_15m_logret": [
+     {
+      "mean": 0.00511939580030396,
+      "se": 0.00012129584677801841,
+      "n": 967
+     },
+     {
+      "mean": -1.5858623248678828e-05,
+      "se": 1.5156700519612932e-05,
+      "n": 6116
+     },
+     {
+      "mean": -0.00521763138873682,
+      "se": 0.00012361187943064488,
+      "n": 1031
+     }
+    ],
+    "atr_scale": 1.147279655190768,
+    "expected_return": -9.189080757077103e-05,
+    "expected_return_se": 0.00019803222581066607,
+    "notional_usd": 50.0,
+    "se_usd": 0.009901611290533303
+   },
+   "costs_long": {
+    "open_fee": 0.030000052927118236,
+    "open_price_impact": 0.005000008821186373,
+    "network_open": 0.001571,
+    "collateral_conversion": 0.02513937875431697,
+    "close_fee_est": 0.030000052927118236,
+    "close_price_impact_est": 0.005000008821186373,
+    "network_close_est": 0.001571,
+    "borrow_hold": 0.0001625,
+    "borrow_hourly_pct": 0.0013,
+    "modeled_slippage": 0.049999999999999996,
+    "total_base": 0.1484440022509262,
+    "total_stressed": 0.1853400639992308,
+    "open_side": 0.06171044050262159,
+    "notional_usd": 50.0,
+    "entry_price_quote": 2296.01664
+   },
+   "costs_short": {
+    "open_fee": 0.02999934578397391,
+    "open_price_impact": 0.005000716369024788,
+    "network_open": 0.001447,
+    "collateral_conversion": 0.0,
+    "close_fee_est": 0.030000583891517614,
+    "close_price_impact_est": 0.005000716369024788,
+    "network_close_est": 0.001447,
+    "borrow_hold": 7.500000000000001e-05,
+    "borrow_hourly_pct": 0.0006,
+    "modeled_slippage": 0.05000000000000001,
+    "total_base": 0.12297036241354109,
+    "total_stressed": 0.1595686626740835,
+    "open_side": 0.03644706215299869,
+    "notional_usd": 50.00000000000001,
+    "entry_price_quote": 1621.865518
+   },
+   "quote_long": {
+    "status": "STALE",
+    "quote_id": "QT-DC-20261102-0845-ETH-B-long-1",
+    "quoted_at": "2026-11-02T13:45:08.755Z",
+    "live_error": "dule._load (node:internal/modules/cjs/loader:1341:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.require (node:internal/modules/cjs/loader:1674:12)\n    at require (node:internal/modules/helpers:157:16)\n    at Object.<anonymous> (/workspace/perps-fees/lib.js:3:57)\n    at Module._compile (node:internal/modules/cjs/loader:1929:14) {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: [ '/workspace/perps-fees/lib.js', '/workspace/perps-fees/bin/quote' ]\n}\n\nNode.js v24.22.1\n"
+   },
+   "quote_short": {
+    "status": "STALE",
+    "quote_id": "QT-DC-20261125-0945-ETH-A-short-1",
+    "quoted_at": "2026-11-25T14:47:50.950Z",
+    "live_error": "dule._load (node:internal/modules/cjs/loader:1341:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.require (node:internal/modules/cjs/loader:1674:12)\n    at require (node:internal/modules/helpers:157:16)\n    at Object.<anonymous> (/workspace/perps-fees/lib.js:3:57)\n    at Module._compile (node:internal/modules/cjs/loader:1929:14) {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: [ '/workspace/perps-fees/lib.js', '/workspace/perps-fees/bin/quote' ]\n}\n\nNode.js v24.22.1\n"
+   },
+   "prob_lcb": {
+    "LONG": {
+     "p_cal": 0.21654726913609995,
+     "bin_n": 653,
+     "bin_hits": 138,
+     "wilson_lcb": 0.18175335797658732,
+     "base_rate": 0.11943882709807886,
+     "passes": true
+    },
+    "SHORT": {
+     "p_cal": 0.22612698911249218,
+     "bin_n": 552,
+     "bin_hits": 136,
+     "wilson_lcb": 0.21226418284099322,
+     "base_rate": 0.12841253791708795,
+     "passes": true
+    }
+   },
+   "opportunity": {
+    "LONG": {
+     "market": "ETH",
+     "side": "LONG",
+     "ev_lcb": -0.20622275495069664,
+     "ev_net": -0.18993460437776935,
+     "es95_usd": 0.5915726367810019,
+     "cost_stressed_usd": 0.1853400639992308,
+     "calibration_quality": 0.48535628521941676,
+     "data_quality": 0.5,
+     "Q": -0.06441618869794828
+    },
+    "SHORT": {
+     "market": "ETH",
+     "side": "SHORT",
+     "ev_lcb": -0.17126227286847226,
+     "ev_net": -0.15497412229554497,
+     "es95_usd": 0.5915726367810019,
+     "cost_stressed_usd": 0.1595686626740835,
+     "calibration_quality": 0.48535628521941676,
+     "data_quality": 0.5,
+     "Q": -0.05533128095737609
+    }
+   },
+   "kelly_display_only": {
+    "b": 1.0191889028050982,
+    "p_lcb": 0.21226418284099322,
+    "f_star": -0.560640442583139,
+    "quarter_kelly": -0.14016011064578476,
+    "controls_size": false
+   },
+   "switch_cost_usd": 0.12297036241354109,
+   "hysteresis_buffer": 0.02801172729352726,
+   "data_quality": {
+    "latest_bar_at_cutoff": true,
+    "no_missing_1m_in_24h_lookback": true,
+    "secondary_provider_present": true,
+    "provider_disagreement_pct": 0.06721221737955307,
+    "provider_disagreement_ok": true,
+    "features_finite": true,
+    "hourly_bar_fresh": true,
+    "pass": true
+   },
+   "planned_loss_usd": 0.39916306303310867,
+   "absent_inputs": {
+    "order_flow": null,
+    "funding": null,
+    "open_interest": null,
+    "liquidations": null,
+    "basis": null,
+    "news": null,
+    "whale": null
+   },
+   "context_labels": {
+    "ema50_1h": "below",
+    "ema200_1h": "below"
+   },
+   "features_raw": {
+    "r15m": -0.00288333089412518,
+    "r1h": -0.006150721958410266,
+    "r4h": -0.007072482448509554,
+    "dEMA50_1h": -0.0006370028043566324,
+    "dVWAP": -0.0030449432421919553,
+    "volRatio_s": -0.43322118075288935,
+    "ATRrank_s": 0.48214285714285715,
+    "relBTC_1h": -0.0024493749942537946,
+    "relBTC_24h": 0.014934601970868933,
+    "volRatio_u": 0.43322118075288935,
+    "ATRrank_u": -0.48214285714285715,
+    "close": 1444.16,
+    "vwap": 1448.5708159167623,
+    "atr_pct": 0.004276459980677557,
+    "BP": -0.23244636136334687,
+    "B": -0.46050657556831015,
+    "E": 0.25478498632861035,
+    "trend50": -1.0,
+    "trend200": -1.0,
+    "hour_age_min": 0.0
+   },
+   "session_close": {
+    "sample_ts": "2026-12-11T14:00:00.000Z",
+    "target_end_ts": "2026-12-11T17:00:00.000Z",
+    "momentum_bucket_4h": -1.0,
+    "p_up": 0.2702702702702703,
+    "p_range": 0.42702702702702705,
+    "p_down": 0.3027027027027027,
+    "conformal_set": [
+     "RANGE",
+     "DOWN"
+    ],
+    "n_prior_samples": 365,
+    "n_oos": 359,
+    "oos_brier_model": 0.6721014186278846,
+    "oos_brier_unconditional": 0.6673386620028322
+   },
+   "action": "WAIT",
+   "reason": "EV_LCB_POSITIVE",
+   "config_version": "math-momentum-v1.0.1",
+   "features_hash": "9d17ddae390e30c66977661c6549d078b778a54acb1c0c4875b485ac77d616bd",
+   "outcome": null,
+   "resolved_ts": null
+  },
+  "SOL": {
+   "market": "SOL",
+   "cutoff_ts": "2026-12-11T14:00:00.000Z",
+   "horizon": "15m",
+   "target_end_ts": "2026-12-11T14:15:00.000Z",
+   "event_ts": "2026-12-11T14:00:00.000Z",
+   "received_ts": "2026-12-11T14:00:10.550Z",
+   "training_cutoff_ts": "2026-12-11T13:45:00.000Z",
+   "p_up": 0.23489227553659642,
+   "p_flat": 0.5311197865220035,
+   "p_range": 0.5311197865220035,
+   "p_down": 0.23398793794140016,
+   "sub_model_probs": {
+    "price": [
+     0.21796892634498852,
+     0.5549009063417012,
+     0.22713016731331037
+    ],
+    "regime": [
+     0.10172995278384822,
+     0.7966565548395109,
+     0.10161349237664093
+    ],
+    "relative": [
+     0.16228862836489108,
+     0.6756996026896421,
+     0.1620117689454668
+    ],
+    "baseline": [
+     0.15874620829120323,
+     0.6712588473205258,
+     0.16999494438827098
+    ]
+   },
+   "uphill_score": -0.6463700269341494,
+   "uphill_slope": -0.751514068417073,
+   "uphill_thresholds": {
+    "theta_U": 0.43541949695106713,
+    "theta_S": 0.4381231631799284,
+    "theta_U_short": -0.4388738432684675,
+    "theta_S_short": -0.4531489420755609,
+    "median_atr_pct": 0.004450215116365325
+   },
+   "uphill_candidate": "SHORT",
+   "ballistic_persistence": -0.1534483935113247,
+   "ballistic_B": -0.4222321132088919,
+   "path_efficiency_4h": 0.13207547169811434,
+   "conformal_set": [
+    "UP",
+    "RANGE",
+    "DOWN"
+   ],
+   "confidence_margin": 0.2962275109854071,
+   "model_disagreement": 0.0036593549993063786,
+   "effective_sample_size": 82.46025832222371,
+   "ev_long_net": -0.15968365586337882,
+   "ev_short_net": -0.20003546625921673,
+   "ev_wait": 0.0,
+   "ev_long_lcb": -0.19461642270457563,
+   "ev_short_lcb": -0.23496823310041354,
+   "ev_lcb": -0.19461642270457563,
+   "ev_with_base_costs": {
+    "ev_long_net": -0.12317830412830685,
+    "ev_short_net": -0.16341403835807206,
+    "ev_long_lcb": -0.15811107096950366,
+    "ev_short_lcb": -0.19834680519926884
+   },
+   "ev_detail": {
+    "class_stats_15m_logret": [
+     {
+      "mean": 0.005139025121817778,
+      "se": 0.00010130422030724592,
+      "n": 1290
+     },
+     {
+      "mean": -1.993567467080095e-05,
+      "se": 1.7433866978830755e-05,
+      "n": 5452
+     },
+     {
+      "mean": -0.005170972417926944,
+      "se": 9.717311675414455e-05,
+      "n": 1372
+     }
+    ],
+    "atr_scale": 1.0883948095731766,
+    "expected_return": -1.460201316325858e-05,
+    "expected_return_se": 0.00042471449047047774,
+    "notional_usd": 50.0,
+    "se_usd": 0.02123572452352389
+   },
+   "costs_long": {
+    "open_fee": 0.029999705427092745,
+    "open_price_impact": 0.005000646307979228,
+    "network_open": 0.00113,
+    "collateral_conversion": 0.0,
+    "close_fee_est": 0.029999705427092745,
+    "close_price_impact_est": 0.005000646307979228,
+    "network_close_est": 0.00113,
+    "borrow_hold": 0.0001875,
+    "borrow_hourly_pct": 0.0015,
+    "modeled_slippage": 0.049999999999999996,
+    "total_base": 0.12244820347014393,
+    "total_stressed": 0.1589535552052159,
+    "open_side": 0.036130351735071974,
+    "notional_usd": 50.0,
+    "entry_price_quote": 73.366855
+   },
+   "costs_short": {
+    "open_fee": 0.030000223479547665,
+    "open_price_impact": 0.0050002044215970145,
+    "network_open": 0.001421,
+    "collateral_conversion": 0.04120128321394563,
+    "close_fee_est": 0.030000223479547665,
+    "close_price_impact_est": 0.0050002044215970145,
+    "network_close_est": 0.001421,
+    "borrow_hold": 9.999999999999999e-05,
+    "borrow_hourly_pct": 0.0008,
+    "modeled_slippage": 0.049999999999999996,
+    "total_base": 0.16414413901623498,
+    "total_stressed": 0.20076556691737965,
+    "open_side": 0.07762271111509031,
+    "notional_usd": 49.99999999999999,
+    "entry_price_quote": 83.824771
+   },
+   "quote_long": {
+    "status": "STALE",
+    "quote_id": "QT-RUN-audit-20261201T1035Z-cc3-setups-v1.0.0-audit",
+    "quoted_at": "2026-12-01T10:38:42.460Z",
+    "live_error": "dule._load (node:internal/modules/cjs/loader:1341:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.require (node:internal/modules/cjs/loader:1674:12)\n    at require (node:internal/modules/helpers:157:16)\n    at Object.<anonymous> (/workspace/perps-fees/lib.js:3:57)\n    at Module._compile (node:internal/modules/cjs/loader:1929:14) {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: [ '/workspace/perps-fees/lib.js', '/workspace/perps-fees/bin/quote' ]\n}\n\nNode.js v24.22.1\n"
+   },
+   "quote_short": {
+    "status": "STALE",
+    "quote_id": "QT-DC-20261111-0800-SOL-B-short-1",
+    "quoted_at": "2026-11-11T13:00:10.762Z",
+    "live_error": "dule._load (node:internal/modules/cjs/loader:1341:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.require (node:internal/modules/cjs/loader:1674:12)\n    at require (node:internal/modules/helpers:157:16)\n    at Object.<anonymous> (/workspace/perps-fees/lib.js:3:57)\n    at Module._compile (node:internal/modules/cjs/loader:1929:14) {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: [ '/workspace/perps-fees/lib.js', '/workspace/perps-fees/bin/quote' ]\n}\n\nNode.js v24.22.1\n"
+   },
+   "prob_lcb": {
+    "LONG": {
+     "p_cal": 0.23489227553659642,
+     "bin_n": 636,
+     "bin_hits": 163,
+     "wilson_lcb": 0.22389207417929616,
+     "base_rate": 0.15874620829120323,
+     "passes": true
+    },
+    "SHORT": {
+     "p_cal": 0.23398793794140016,
+     "bin_n": 560,
+     "bin_hits": 159,
+     "wilson_lcb": 0.2481530016439453,
+     "base_rate": 0.16999494438827098,
+     "passes": true
+    }
+   },
+   "opportunity": {
+    "LONG": {
+     "market": "SOL",
+     "side": "LONG",
+     "ev_lcb": -0.19461642270457563,
+     "ev_net": -0.15968365586337882,
+     "es95_usd": 0.6242950534752384,
+     "cost_stressed_usd": 0.1589535552052159,
+     "calibration_quality": 0.4459942994832169,
+     "data_quality": 0.5,
+     "Q": -0.05540885368330616
+    },
+    "SHORT": {
+     "market": "SOL",
+     "side": "SHORT",
+     "ev_lcb": -0.23496823310041354,
+     "ev_net": -0.20003546625921673,
+     "es95_usd": 0.6242950534752384,
+     "cost_stressed_usd": 0.20076556691737965,
+     "calibration_quality": 0.4459942994832169,
+     "data_quality": 0.5,
+     "Q": -0.06350714719153609
+    }
+   },
+   "kelly_display_only": {
+    "b": 0.9938218010990718,
+    "p_lcb": 0.22389207417929616,
+    "f_star": -0.5570406090868616,
+    "quarter_kelly": -0.1392601522717154,
+    "controls_size": false
+   },
+   "switch_cost_usd": 0.12244820347014393,
+   "hysteresis_buffer": 0.04710946151334676,
+   "data_quality": {
+    "latest_bar_at_cutoff": true,
+    "no_missing_1m_in_24h_lookback": true,
+    "secondary_provider_present": true,
+    "provider_disagreement_pct": 0.05261311820412562,
+    "provider_disagreement_ok": true,
+    "features_finite": true,
+    "hourly_bar_fresh": true,
+    "pass": true
+   },
+   "planned_loss_usd": 0.4429451186241852,
+   "absent_inputs": {
+    "order_flow": null,
+    "funding": null,
+    "open_interest": null,
+    "liquidations": null,
+    "basis": null,
+    "news": null,
+    "whale": null
+   },
+   "context_labels": {
+    "ema50_1h": "below",
+    "ema200_1h": "below"
+   },
+   "features_raw": {
+    "r15m": -0.0028006319723532513,
+    "r1h": -0.005419119983280041,
+    "r4h": -0.0048959706122069235,
+    "dEMA50_1h": -0.003644919443368479,
+    "dVWAP": -0.004164641537496738,
+    "volRatio_s": -0.36596118025898283,
+    "ATRrank_s": 0.4494047619047619,
+    "relBTC_1h": -0.0017177730191235696,
+    "relBTC_24h": -0.020667030912337125,
+    "volRatio_u": 0.36596118025898283,
+    "ATRrank_u": -0.4494047619047619,
+    "close": 57.05,
+    "vwap": 57.28858642665693,
+    "atr_pct": 0.00484359103413611,
+    "BP": -0.1534483935113247,
+    "B": -0.4222321132088919,
+    "E": 0.13207547169811434,
+    "trend50": -1.0,
+    "trend200": -1.0,
+    "hour_age_min": 0.0
+   },
+   "session_close": {
+    "sample_ts": "2026-12-11T14:00:00.000Z",
+    "target_end_ts": "2026-12-11T17:00:00.000Z",
+    "momentum_bucket_4h": -1.0,
+    "p_up": 0.31840796019900497,
+    "p_range": 0.3283582089552239,
+    "p_down": 0.35323383084577115,
+    "conformal_set": [
+     "UP",
+     "RANGE",
+     "DOWN"
+    ],
+    "n_prior_samples": 365,
+    "n_oos": 359,
+    "oos_brier_model": 0.6816146275576072,
+    "oos_brier_unconditional": 0.6756390037803017
+   },
+   "action": "WAIT",
+   "reason": "EV_LCB_POSITIVE",
+   "config_version": "math-momentum-v1.0.1",
+   "features_hash": "7e11a3c2c7fd30ad4d9d2dd134caf7862afb1f529405b5d64bd557f6f2a0fac9",
+   "outcome": null,
+   "resolved_ts": null
+  }
+ },
+ "opportunity_queue": [
+  {
+   "market": "BTC",
+   "side": "LONG",
+   "Q": -0.0,
+   "ev_lcb": -0.24755556061541167,
+   "failed": [
+    "ev_lcb_positive",
+    "conformal_singleton",
+    "margin",
+    "disagreement",
+    "uphill_candidate",
+    "switching"
+   ]
+  },
+  {
+   "market": "BTC",
+   "side": "SHORT",
+   "Q": -0.0,
+   "ev_lcb": -0.24259429382558254,
+   "failed": [
+    "ev_lcb_positive",
+    "conformal_singleton",
+    "margin",
+    "disagreement",
+    "switching"
+   ]
+  },
+  {
+   "market": "ETH",
+   "side": "SHORT",
+   "Q": -0.05533128095737609,
+   "ev_lcb": -0.17126227286847226,
+   "failed": [
+    "ev_lcb_positive",
+    "conformal_singleton",
+    "margin",
+    "disagreement",
+    "uphill_candidate",
+    "switching"
+   ]
+  },
+  {
+   "market": "SOL",
+   "side": "LONG",
+   "Q": -0.05540885368330616,
+   "ev_lcb": -0.19461642270457563,
+   "failed": [
+    "ev_lcb_positive",
+    "conformal_singleton",
+    "margin",
+    "disagreement",
+    "uphill_candidate",
+    "switching"
+   ]
+  },
+  {
+   "market": "SOL",
+   "side": "SHORT",
+   "Q": -0.06350714719153609,
+   "ev_lcb": -0.23496823310041354,
+   "failed": [
+    "ev_lcb_positive",
+    "conformal_singleton",
+    "margin",
+    "disagreement",
+    "switching"
+   ]
+  },
+  {
+   "market": "ETH",
+   "side": "LONG",
+   "Q": -0.06441618869794828,
+   "ev_lcb": -0.20622275495069664,
+   "failed": [
+    "ev_lcb_positive",
+    "conformal_singleton",
+    "margin",
+    "disagreement",
+    "uphill_candidate",
+    "switching"
+   ]
+  }
+ ],
+ "gates_by_alternative": [
+  {
+   "market": "BTC",
+   "side": "LONG",
+   "Q": -0.0,
+   "ev_lcb": -0.24755556061541167,
+   "gates": {
+    "data_quality": true,
+    "ev_lcb_positive": false,
+    "conformal_singleton": false,
+    "prob_above_lcb": true,
+    "margin": false,
+    "disagreement": false,
+    "uphill_candidate": false,
+    "risk": true,
+    "switching": false
+   },
+   "failed": [
+    "ev_lcb_positive",
+    "conformal_singleton",
+    "margin",
+    "disagreement",
+    "uphill_candidate",
+    "switching"
+   ],
+   "switch": {
+    "lcb_new": -0.24755556061541167,
+    "lcb_current": 0.0,
+    "gap": -0.24755556061541167,
+    "c_switch_incremental": 0.0,
+    "hysteresis_buffer": 0.04302182183435633,
+    "required": 0.04302182183435633,
+    "passes": false
+   }
+  },
+  {
+   "market": "BTC",
+   "side": "SHORT",
+   "Q": -0.0,
+   "ev_lcb": -0.24259429382558254,
+   "gates": {
+    "data_quality": true,
+    "ev_lcb_positive": false,
+    "conformal_singleton": false,
+    "prob_above_lcb": true,
+    "margin": false,
+    "disagreement": false,
+    "uphill_candidate": true,
+    "risk": true,
+    "switching": false
+   },
+   "failed": [
+    "ev_lcb_positive",
+    "conformal_singleton",
+    "margin",
+    "disagreement",
+    "switching"
+   ],
+   "switch": {
+    "lcb_new": -0.24259429382558254,
+    "lcb_current": 0.0,
+    "gap": -0.24259429382558254,
+    "c_switch_incremental": 0.0,
+    "hysteresis_buffer": 0.04258133563955195,
+    "required": 0.04258133563955195,
+    "passes": false
+   }
+  },
+  {
+   "market": "ETH",
+   "side": "SHORT",
+   "Q": -0.05533128095737609,
+   "ev_lcb": -0.17126227286847226,
+   "gates": {
+    "data_quality": true,
+    "ev_lcb_positive": false,
+    "conformal_singleton": false,
+    "prob_above_lcb": true,
+    "margin": false,
+    "disagreement": false,
+    "uphill_candidate": false,
+    "risk": true,
+    "switching": false
+   },
+   "failed": [
+    "ev_lcb_positive",
+    "conformal_singleton",
+    "margin",
+    "disagreement",
+    "uphill_candidate",
+    "switching"
+   ],
+   "switch": {
+    "lcb_new": -0.17126227286847226,
+    "lcb_current": 0.0,
+    "gap": -0.17126227286847226,
+    "c_switch_incremental": 0.0,
+    "hysteresis_buffer": 0.02801172729352726,
+    "required": 0.02801172729352726,
+    "passes": false
+   }
+  },
+  {
+   "market": "SOL",
+   "side": "LONG",
+   "Q": -0.05540885368330616,
+   "ev_lcb": -0.19461642270457563,
+   "gates": {
+    "data_quality": true,
+    "ev_lcb_positive": false,
+    "conformal_singleton": false,
+    "prob_above_lcb": true,
+    "margin": false,
+    "disagreement": false,
+    "uphill_candidate": false,
+    "risk": true,
+    "switching": false
+   },
+   "failed": [
+    "ev_lcb_positive",
+    "conformal_singleton",
+    "margin",
+    "disagreement",
+    "uphill_candidate",
+    "switching"
+   ],
+   "switch": {
+    "lcb_new": -0.19461642270457563,
+    "lcb_current": 0.0,
+    "gap": -0.19461642270457563,
+    "c_switch_incremental": 0.0,
+    "hysteresis_buffer": 0.04710946151334676,
+    "required": 0.04710946151334676,
+    "passes": false
+   }
+  },
+  {
+   "market": "SOL",
+   "side": "SHORT",
+   "Q": -0.06350714719153609,
+   "ev_lcb": -0.23496823310041354,
+   "gates": {
+    "data_quality": true,
+    "ev_lcb_positive": false,
+    "conformal_singleton": false,
+    "prob_above_lcb": true,
+    "margin": false,
+    "disagreement": false,
+    "uphill_candidate": true,
+    "risk": true,
+    "switching": false
+   },
+   "failed": [
+    "ev_lcb_positive",
+    "conformal_singleton",
+    "margin",
+    "disagreement",
+    "switching"
+   ],
+   "switch": {
+    "lcb_new": -0.23496823310041354,
+    "lcb_current": 0.0,
+    "gap": -0.23496823310041354,
+    "c_switch_incremental": 0.0,
+    "hysteresis_buffer": 0.06315112660278602,
+    "required": 0.06315112660278602,
+    "passes": false
+   }
+  },
+  {
+   "market": "ETH",
+   "side": "LONG",
+   "Q": -0.06441618869794828,
+   "ev_lcb": -0.20622275495069664,
+   "gates": {
+    "data_quality": true,
+    "ev_lcb_positive": false,
+    "conformal_singleton": false,
+    "prob_above_lcb": true,
+    "margin": false,
+    "disagreement": false,
+    "uphill_candidate": false,
+    "risk": true,
+    "switching": false
+   },
+   "failed": [
+    "ev_lcb_positive",
+    "conformal_singleton",
+    "margin",
+    "disagreement",
+    "uphill_candidate",
+    "switching"
+   ],
+   "switch": {
+    "lcb_new": -0.20622275495069664,
+    "lcb_current": 0.0,
+    "gap": -0.20622275495069664,
+    "c_switch_incremental": 0.0,
+    "hysteresis_buffer": 0.03381443160612176,
+    "required": 0.03381443160612176,
+    "passes": false
+   }
+  }
+ ],
+ "thresholds": {
+  "theta_M": 0.4849306303439552,
+  "theta_D": 0.0013084537472400426,
+  "conformal_q": 0.8180763448526828,
+  "temperature_live": 2.3500000000000014,
+  "temperatures_by_fold": {
+   "0": 1.0,
+   "1": 1.0,
+   "2": 1.1200000000000008,
+   "3": 1.410000000000001,
+   "4": 1.5800000000000012,
+   "5": 1.8400000000000014,
+   "6": 2.270000000000002,
+   "7": 2.4600000000000017,
+   "8": 2.4000000000000017,
+   "9": 2.4200000000000017
+  }
+ },
+ "conformal": {
+  "alpha": 0.1,
+  "rolling_coverage": 0.9439374185136897,
+  "n": 2301,
+  "wilson95": [
+   0.9337766932572165,
+   0.9526182763580492
+  ],
+  "action_permission": true,
+  "by_asset": {
+   "BTC": {
+    "coverage": 0.8839634941329857,
+    "n": 767
+   },
+   "ETH": {
+    "coverage": 0.9595827900912647,
+    "n": 767
+   },
+   "SOL": {
+    "coverage": 0.9882659713168188,
+    "n": 767
+   }
+  },
+  "by_fold": [
+   {
+    "fold": 2,
+    "q": 0.886893818746303,
+    "coverage": 0.9965277777777778,
+    "n": 288,
+    "mean_set_size": 2.9965277777777777,
+    "singleton_rate": 0.0
+   },
+   {
+    "fold": 3,
+    "q": 0.863144863260966,
+    "coverage": 1.0,
+    "n": 288,
+    "mean_set_size": 3.0,
+    "singleton_rate": 0.0
+   },
+   {
+    "fold": 4,
+    "q": 0.8334348541168659,
+    "coverage": 0.9722222222222222,
+    "n": 288,
+    "mean_set_size": 2.9027777777777777,
+    "singleton_rate": 0.010416666666666666
+   },
+   {
+    "fold": 5,
+    "q": 0.8219841540936038,
+    "coverage": 0.7256944444444444,
+    "n": 288,
+    "mean_set_size": 2.0104166666666665,
+    "singleton_rate": 0.4618055555555556
+   },
+   {
+    "fold": 6,
+    "q": 0.8371911207673645,
+    "coverage": 0.9548611111111112,
+    "n": 288,
+    "mean_set_size": 2.75,
+    "singleton_rate": 0.09722222222222222
+   },
+   {
+    "fold": 7,
+    "q": 0.8331763332152573,
+    "coverage": 0.9826388888888888,
+    "n": 288,
+    "mean_set_size": 2.8645833333333335,
+    "singleton_rate": 0.059027777777777776
+   },
+   {
+    "fold": 8,
+    "q": 0.8259569747526806,
+    "coverage": 0.9305555555555556,
+    "n": 288,
+    "mean_set_size": 2.670138888888889,
+    "singleton_rate": 0.14583333333333334
+   },
+   {
+    "fold": 9,
+    "q": 0.8222798465605159,
+    "coverage": 0.9894736842105263,
+    "n": 285,
+    "mean_set_size": 2.9263157894736844,
+    "singleton_rate": 0.02456140350877193
+   }
+  ]
+ },
+ "joint_state": {
+  "best_feasible": {
+   "state": [
+    0,
+    0,
+    0
+   ],
+   "J": 0.0,
+   "mu": 0.0,
+   "var": 0.0,
+   "tail_es95": 0.0,
+   "turnover": 0,
+   "feasible": true
+  },
+  "best_any": {
+   "state": [
+    0,
+    0,
+    0
+   ],
+   "J": 0.0,
+   "mu": 0.0,
+   "var": 0.0,
+   "tail_es95": 0.0,
+   "turnover": 0,
+   "feasible": true
+  },
+  "flat": {
+   "state": [
+    0,
+    0,
+    0
+   ],
+   "J": 0.0,
+   "mu": 0.0,
+   "var": 0.0,
+   "tail_es95": 0.0,
+   "turnover": 0,
+   "feasible": true
+  },
+  "covariance_window_blocks": 672,
+  "sample_corr": [
+   [
+    0.9999999999999998,
+    0.8843453835506897,
+    0.8482639028608389
+   ],
+   [
+    0.8843453835506897,
+    0.9999999999999998,
+    0.8737151007675579
+   ],
+   [
+    0.8482639028608389,
+    0.8737151007675579,
+    1.0
+   ]
+  ],
+  "mean_corr": 0.868774795726362,
+  "stressed_toward_one": false,
+  "atr_ranks": [
+   0.002976190476190476,
+   0.017857142857142856,
+   0.050595238095238096
+  ],
+  "all_states": [
+   {
+    "state": [
+     0,
+     0,
+     0
+    ],
+    "J": 0.0,
+    "mu": 0.0,
+    "var": 0.0,
+    "tail_es95": 0.0,
+    "turnover": 0,
+    "feasible": true
+   },
+   {
+    "state": [
+     0,
+     -1,
+     0
+    ],
+    "J": -0.009669977969854728,
+    "mu": -0.003425245457369445,
+    "var": 3.2900614467526306e-05,
+    "tail_es95": 0.011831452735620038,
+    "turnover": 1,
+    "feasible": true
+   },
+   {
+    "state": [
+     0,
+     1,
+     0
+    ],
+    "J": -0.010369187611499214,
+    "mu": -0.004124455099013932,
+    "var": 3.2900614467526306e-05,
+    "tail_es95": 0.011831452735620038,
+    "turnover": 1,
+    "feasible": true
+   },
+   {
+    "state": [
+     0,
+     -1,
+     1
+    ],
+    "J": -0.010496696538095759,
+    "mu": -0.007317573911460958,
+    "var": 8.972929660729246e-06,
+    "tail_es95": 0.006178786660055015,
+    "turnover": 2,
+    "feasible": false
+   },
+   {
+    "state": [
+     0,
+     0,
+     1
+    ],
+    "J": -0.010501689262235006,
+    "mu": -0.0038923284540915127,
+    "var": 3.6641027339110844e-05,
+    "tail_es95": 0.012485901069504769,
+    "turnover": 1,
+    "feasible": true
+   },
+   {
+    "state": [
+     0,
+     0,
+     -1
+    ],
+    "J": -0.011308725470151763,
+    "mu": -0.00469936466200827,
+    "var": 3.6641027339110844e-05,
+    "tail_es95": 0.012485901069504769,
+    "turnover": 1,
+    "feasible": true
+   },
+   {
+    "state": [
+     1,
+     -1,
+     0
+    ],
+    "J": -0.011499031779949062,
+    "mu": -0.00837635666967768,
+    "var": 8.665566356621282e-06,
+    "tail_es95": 0.00607203889341034,
+    "turnover": 2,
+    "feasible": false
+   },
+   {
+    "state": [
+     -1,
+     0,
+     0
+    ],
+    "J": -0.01157547729723503,
+    "mu": -0.004851885876511652,
+    "var": 3.7849823872847416e-05,
+    "tail_es95": 0.01269018636398981,
+    "turnover": 1,
+    "feasible": true
+   },
+   {
+    "state": [
+     1,
+     0,
+     0
+    ],
+    "J": -0.011674702633031614,
+    "mu": -0.004951111212308235,
+    "var": 3.7849823872847416e-05,
+    "tail_es95": 0.01269018636398981,
+    "turnover": 1,
+    "feasible": true
+   },
+   {
+    "state": [
+     0,
+     1,
+     -1
+    ],
+    "J": -0.012002942387657005,
+    "mu": -0.008823819761022204,
+    "var": 8.972929660729246e-06,
+    "tail_es95": 0.006178786660055015,
+    "turnover": 2,
+    "feasible": false
+   },
+   {
+    "state": [
+     -1,
+     1,
+     0
+    ],
+    "J": -0.012099016085796966,
+    "mu": -0.008976340975525583,
+    "var": 8.665566356621282e-06,
+    "tail_es95": 0.00607203889341034,
+    "turnover": 2,
+    "feasible": false
+   },
+   {
+    "state": [
+     -1,
+     0,
+     1
+    ],
+    "J": -0.012250407507283697,
+    "mu": -0.008744214330603165,
+    "var": 1.0852969415590415e-05,
+    "tail_es95": 0.0067953269650492575,
+    "turnover": 2,
+    "feasible": false
+   },
+   {
+    "state": [
+     1,
+     0,
+     -1
+    ],
+    "J": -0.013156669050997037,
+    "mu": -0.009650475874316505,
+    "var": 1.0852969415590415e-05,
+    "tail_es95": 0.0067953269650492575,
+    "turnover": 2,
+    "feasible": false
+   },
+   {
+    "state": [
+     -1,
+     -1,
+     1
+    ],
+    "J": -0.01956136818716945,
+    "mu": -0.01216945978797261,
+    "var": 4.526974372096125e-05,
+    "tail_es95": 0.013878421923974456,
+    "turnover": 3,
+    "feasible": false
+   },
+   {
+    "state": [
+     1,
+     -1,
+     1
+    ],
+    "J": -0.019925759179686604,
+    "mu": -0.012268685123769192,
+    "var": 4.8375763346192066e-05,
+    "tail_es95": 0.01434663284491098,
+    "turnover": 3,
+    "feasible": false
+   },
+   {
+    "state": [
+     -1,
+     1,
+     1
+    ],
+    "J": -0.019993820887283922,
+    "mu": -0.012868669429617096,
+    "var": 4.223742404527218e-05,
+    "tail_es95": 0.013405554434428212,
+    "turnover": 3,
+    "feasible": false
+   },
+   {
+    "state": [
+     1,
+     -1,
+     -1
+    ],
+    "J": -0.02020087278935278,
+    "mu": -0.01307572133168595,
+    "var": 4.223742404527218e-05,
+    "tail_es95": 0.013405554434428212,
+    "turnover": 3,
+    "feasible": false
+   },
+   {
+    "state": [
+     0,
+     1,
+     1
+    ],
+    "J": -0.021082076334933874,
+    "mu": -0.008016783553105445,
+    "var": 0.00013011035395254505,
+    "tail_es95": 0.02352837848460596,
+    "turnover": 2,
+    "feasible": false
+   },
+   {
+    "state": [
+     1,
+     1,
+     -1
+    ],
+    "J": -0.02116683937252728,
+    "mu": -0.013774930973330438,
+    "var": 4.526974372096125e-05,
+    "tail_es95": 0.013878421923974456,
+    "turnover": 3,
+    "feasible": false
+   },
+   {
+    "state": [
+     0,
+     -1,
+     -1
+    ],
+    "J": -0.021189902901206144,
+    "mu": -0.008124610119377715,
+    "var": 0.00013011035395254505,
+    "tail_es95": 0.02352837848460596,
+    "turnover": 2,
+    "feasible": false
+   },
+   {
+    "state": [
+     -1,
+     1,
+     -1
+    ],
+    "J": -0.021332779693451265,
+    "mu": -0.013675705637533855,
+    "var": 4.8375763346192066e-05,
+    "tail_es95": 0.01434663284491098,
+    "turnover": 3,
+    "feasible": false
+   },
+   {
+    "state": [
+     -1,
+     -1,
+     0
+    ],
+    "J": -0.0214922265397016,
+    "mu": -0.008277131333881096,
+    "var": 0.00013283531032412616,
+    "tail_es95": 0.023773484205158478,
+    "turnover": 2,
+    "feasible": false
+   },
+   {
+    "state": [
+     1,
+     1,
+     0
+    ],
+    "J": -0.022290661517142665,
+    "mu": -0.009075566311322166,
+    "var": 0.00013283531032412616,
+    "tail_es95": 0.023773484205158478,
+    "turnover": 2,
+    "feasible": false
+   },
+   {
+    "state": [
+     1,
+     0,
+     1
+    ],
+    "J": -0.02234599593148504,
+    "mu": -0.008843439666399748,
+    "var": 0.0001381287330083261,
+    "tail_es95": 0.02424253787000406,
+    "turnover": 2,
+    "feasible": false
+   },
+   {
+    "state": [
+     -1,
+     0,
+     -1
+    ],
+    "J": -0.023053806803605213,
+    "mu": -0.009551250538519922,
+    "var": 0.0001381287330083261,
+    "tail_es95": 0.02424253787000406,
+    "turnover": 2,
+    "feasible": false
+   },
+   {
+    "state": [
+     1,
+     1,
+     1
+    ],
+    "J": -0.03357915447144817,
+    "mu": -0.01296789476541368,
+    "var": 0.00029368293160551276,
+    "tail_es95": 0.03534886077995874,
+    "turnover": 3,
+    "feasible": false
+   },
+   {
+    "state": [
+     -1,
+     -1,
+     -1
+    ],
+    "J": -0.03358775570192386,
+    "mu": -0.012976495995889367,
+    "var": 0.00029368293160551276,
+    "tail_es95": 0.03534886077995874,
+    "turnover": 3,
+    "feasible": false
+   }
+  ]
+ },
+ "walk_forward": {
+  "folds": [
+   {
+    "j": 0,
+    "test_start": "2026-12-01T14:00:00.000Z",
+    "test_end": "2026-12-02T14:00:00.000Z",
+    "n_train": 20847
+   },
+   {
+    "j": 1,
+    "test_start": "2026-12-02T14:00:00.000Z",
+    "test_end": "2026-12-03T14:00:00.000Z",
+    "n_train": 21135
+   },
+   {
+    "j": 2,
+    "test_start": "2026-12-03T14:00:00.000Z",
+    "test_end": "2026-12-04T14:00:00.000Z",
+    "n_train": 21423
+   },
+   {
+    "j": 3,
+    "test_start": "2026-12-04T14:00:00.000Z",
+    "test_end": "2026-12-05T14:00:00.000Z",
+    "n_train": 21711
+   },
+   {
+    "j": 4,
+    "test_start": "2026-12-05T14:00:00.000Z",
+    "test_end": "2026-12-06T14:00:00.000Z",
+    "n_train": 21999
+   },
+   {
+    "j": 5,
+    "test_start": "2026-12-06T14:00:00.000Z",
+    "test_end": "2026-12-07T14:00:00.000Z",
+    "n_train": 22287
+   },
+   {
+    "j": 6,
+    "test_start": "2026-12-07T14:00:00.000Z",
+    "test_end": "2026-12-08T14:00:00.000Z",
+    "n_train": 22575
+   },
+   {
+    "j": 7,
+    "test_start": "2026-12-08T14:00:00.000Z",
+    "test_end": "2026-12-09T14:00:00.000Z",
+    "n_train": 22863
+   },
+   {
+    "j": 8,
+    "test_start": "2026-12-09T14:00:00.000Z",
+    "test_end": "2026-12-10T14:00:00.000Z",
+    "n_train": 23151
+   },
+   {
+    "j": 9,
+    "test_start": "2026-12-10T14:00:00.000Z",
+    "test_end": "2026-12-11T14:00:00.000Z",
+    "n_train": 23439
+   }
+  ],
+  "oos_diagnostics": {
+   "BTC": {
+    "n_oos": 959,
+    "brier_model": 0.6153253670300051,
+    "brier_baseline": 0.7662108886506948,
+    "brier_skill_vs_baseline": 0.19692427222797715,
+    "logloss_model": 1.0271729442028366,
+    "logloss_baseline": 1.2877560981458533,
+    "ece_top": 0.14484555849328337,
+    "class_freq_oos": [
+     0.2283628779979145,
+     0.5109489051094891,
+     0.26068821689259647
+    ],
+    "n_eff": 48.31755994874459,
+    "n_eff_K": 93,
+    "n_eff_stability": {
+     "by_K": {
+      "16": 166.63184735474724,
+      "48": 69.83842195395428,
+      "96": 48.191979968833756
+     },
+     "ratio": 3.4576675924606075,
+     "status": "INCONCLUSIVE"
+    },
+    "oos_dates": 11
+   },
+   "ETH": {
+    "n_oos": 959,
+    "brier_model": 0.5808900689041839,
+    "brier_baseline": 0.6917351733349186,
+    "brier_skill_vs_baseline": 0.16024211100375352,
+    "logloss_model": 0.9798210794172937,
+    "logloss_baseline": 1.1495647049914632,
+    "ece_top": 0.051464371478058324,
+    "class_freq_oos": [
+     0.21376433785192908,
+     0.5318039624608968,
+     0.25443169968717416
+    ],
+    "n_eff": 418.5604958216961,
+    "n_eff_K": 10,
+    "n_eff_stability": {
+     "by_K": {
+      "16": 359.6585694795999,
+      "48": 173.69798497194395,
+      "96": 118.732576430029
+     },
+     "ratio": 3.0291481941483216,
+     "status": "INCONCLUSIVE"
+    },
+    "oos_dates": 11
+   },
+   "SOL": {
+    "n_oos": 959,
+    "brier_model": 0.6087257204743423,
+    "brier_baseline": 0.7109294267290671,
+    "brier_skill_vs_baseline": 0.1437606918663593,
+    "logloss_model": 1.0177567363963653,
+    "logloss_baseline": 1.1613179278720822,
+    "ece_top": 0.05540057005167831,
+    "class_freq_oos": [
+     0.24087591240875914,
+     0.4681960375391032,
+     0.2909280500521376
+    ],
+    "n_eff": 82.46025832222371,
+    "n_eff_K": 79,
+    "n_eff_stability": {
+     "by_K": {
+      "16": 255.08140880261053,
+      "48": 111.17476487219024,
+      "96": 78.36103196803596
+     },
+     "ratio": 3.2552073702482645,
+     "status": "INCONCLUSIVE"
+    },
+    "oos_dates": 11
+   }
+  },
+  "fixed_margin_null_test": {
+   "statistic": "accuracy",
+   "observed": 0.51338199513382,
+   "p_null": 0.0004997501249375312,
+   "n": 2877,
+   "samples": 2000,
+   "use": "research-validity check only, not an entry signal"
+  }
+ },
+ "history_used": {
+  "grid_start": "2026-09-18T01:15:00.000Z",
+  "grid_end": "2026-12-11T14:00:00.000Z",
+  "blocks_per_asset": 8116,
+  "audit": {
+   "BTC": {
+    "rows_1m_used": 121747,
+    "rows_1h_native_used": 10076,
+    "rows_1m_excluded_after_cutoff_or_received_late": 10,
+    "first_1m": "2026-09-18T00:53:00.000Z",
+    "last_1m_end": "2026-12-11T14:00:00.000Z",
+    "max_received_ts_used": "2026-12-11T14:00:05.928Z"
+   },
+   "ETH": {
+    "rows_1m_used": 121747,
+    "rows_1h_native_used": 10076,
+    "rows_1m_excluded_after_cutoff_or_received_late": 3,
+    "first_1m": "2026-09-18T00:53:00.000Z",
+    "last_1m_end": "2026-12-11T14:00:00.000Z",
+    "max_received_ts_used": "2026-12-11T14:00:08.728Z"
+   },
+   "SOL": {
+    "rows_1m_used": 121747,
+    "rows_1h_native_used": 10076,
+    "rows_1m_excluded_after_cutoff_or_received_late": 3,
+    "first_1m": "2026-09-18T00:53:00.000Z",
+    "last_1m_end": "2026-12-11T14:00:00.000Z",
+    "max_received_ts_used": "2026-12-11T14:00:10.550Z"
+   }
+  }
+ },
+ "feature_budget": {
+  "raw_feature_count": 9,
+  "effective_feature_count": 9,
+  "kept": [
+   "r15m",
+   "r1h",
+   "r4h",
+   "dEMA50_1h",
+   "dVWAP",
+   "volRatio_u",
+   "ATRrank_u",
+   "relBTC_1h",
+   "relBTC_24h"
+  ],
+  "collinearity_rule": "drop a feature with |corr| > 0.9 vs an earlier kept one, or zero variance",
+  "training_observations_pooled": 23727,
+  "n_eff_oos_sum": 549.3383140926644,
+  "n_eff_over_d": 61.03759045474049,
+  "variants_tried": 1,
+  "threshold_sets_tried": 1
+ },
+ "promotion_gates": {
+  "BTC_resolved_shadow_forecasts>=250": "PASS",
+  "BTC_independent_session_dates>=60": "FAIL",
+  "ETH_resolved_shadow_forecasts>=250": "PASS",
+  "ETH_independent_session_dates>=60": "FAIL",
+  "SOL_resolved_shadow_forecasts>=250": "PASS",
+  "SOL_independent_session_dates>=60": "FAIL",
+  "positive_net_EV_LCB_overall_no_catastrophic_cell": "INCONCLUSIVE",
+  "beats_baselines_brier_logloss_and_net_expectancy": "INCONCLUSIVE",
+  "stable_under_1.5x_and_2x_cost_stress": "INCONCLUSIVE",
+  "no_month_or_asset_over_half_of_profit": "INCONCLUSIVE",
+  "thresholds_and_version_frozen_before_holdout": "PASS (math-momentum-v1.0.0 frozen at first shadow run)",
+  "sizing_gates_100_closed_paper_trades_etc": "FAIL",
+  "overall": "NOT PROMOTABLE - shadow only; must not affect official Captain v3.1.1 entries or sizing"
+ },
+ "timestamp_safety": {
+  "cutoff_rule": "most recently completed 15-minute block (America/Toronto) at run time",
+  "event_rule": "candle_end_ms <= cutoff",
+  "knowledge_rule": "received_ts <= cutoff + knowledge_grace_s; bars must still end <= cutoff. Grace widened to 420s in v1.0.1 because the v3 collector batches 1m bars every ~5 min.",
+  "knowledge_grace_s": 420,
+  "labels_rule": "training/calibration labels must resolve at or before the cutoff; embargo between train end and each test fold >= horizon",
+  "embargo_15m_minutes": 15,
+  "no_backfill": "a cutoff already recorded in shadow.db is never re-run; missed blocks are not run retroactively"
+ },
+ "absent_inputs": [
+  "order_flow",
+  "funding",
+  "open_interest",
+  "liquidations",
+  "basis",
+  "news",
+  "whale"
+ ],
+ "notes": [
+  "Costs are read-only Jupiter quotes taken at run time (execution-time cost), not market data for prediction.",
+  "Action horizon is 15m; session-close probabilities are reported only.",
+  "Walk-forward results are backtest diagnostics, not resolved shadow forecasts; promotion counts only resolved shadow records."
+ ]
+}
