@@ -835,7 +835,7 @@ def main():
     # ---- crypto section (7 feasible states SSR + 20 infeasible states collapsed/lazy; deduplicated 9-gate tooltips) ----
     ck = C["checks"]
     th = r["thresholds"]; cf = r["conformal"]
-    gate_head = [("Alternative", ""), ("Cautious EV", "n"), ("Hysteresis need", "n hide-s")] + [(GATE_TXT[k], "c", esc(GATE_HELP[k])) for k in cfg["gates_order"]] + [("Passed", "n")]
+    gate_head = [("Alternative", ""), ("Cautious EV", "n"), ("Hysteresis need", "n hide-s")] + [(GATE_TXT[k], "c") for k in cfg["gates_order"]] + [("Passed", "n")]
     n_infeas = len(C["state_rows_infeas"])
     crypto_html = (
         f'<p class="why"><b>{esc(r["action"])}</b> — {esc(r["decisive_gate_explanation"])} At most one paper action is ever allowed.</p>'
@@ -967,7 +967,7 @@ def main():
     css, js = _minify_css(rd("site/style.css")), _minify_js(rd("site/app.js"))
     data_json = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     cr = up.get("consensus_record") or {}
-    ssr_n = 10
+    ssr_n = 5
     sport_opts = "".join(f'<option value="{s}">{s.upper()}</option>' for s in sports_sorted)
     btable_rows = [(f' data-i="{b["i"]}"', bettor_row(b, K)) for b in S["ranked"][:ssr_n]]
     btable_html = table(BET_HEAD, btable_rows)
@@ -998,7 +998,7 @@ def main():
         f'<details data-lazy="done"><summary>Show latest 15 graded picks (of {cnt["graded"]:,})</summary><div class="lz-body"><p class="muted">Opens on click.</p></div></details>'
         f'<p class="muted">Graded from Polymarket results. Every pick is in <a href="data/sports/ledger.json">ledger.json</a> (opened via compact shards in the bettor table).</p></section>'
         f'<section id="schedule"><h2>Schedules <span class="sub" id="sched-note">Eastern time · snapshot {et(S["sched_meta"]["fetched_utc"])}</span></h2>'
-        f'<div class="tabs" id="sched-tabs"></div><div id="sched-body"><p class="muted">Loading live schedules…</p></div>'
+        f'<div class="tabs" id="sched-tabs"><button type="button" data-v="today" class="on">Today</button></div><div id="sched-body"><p class="muted">Live ESPN schedules populate automatically when scrolled into view.</p></div>'
         f'<p class="muted">NFL, college football (FBS), NBA and NHL from ESPN\'s public scoreboard; lines are DraftKings as relayed by ESPN and are shown for reference only. A game is tagged <span class="tag pk">tracked</span> when it is on the price board. If the live load fails, the saved snapshot is shown and marked stale.</p></section>'
         f'<section id="track"><h2>Track record <span class="sub">box summary {esc(box["meta"]["generated_text"])}</span></h2>{track}</section>'
         f'<section id="fresh"><h2>Data freshness and sources</h2>{fresh_html}<p class="muted">Status is recomputed in your browser each time the page opens. Anything past its limit is labelled stale and cannot support a decision.</p></section>'
