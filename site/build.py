@@ -750,6 +750,14 @@ def v3_changes():
     return out
 
 
+def _minify_css(s):
+    return "".join(line.strip() for line in s.splitlines() if line.strip())
+
+
+def _minify_js(s):
+    return "\n".join(line.strip() for line in s.splitlines() if line.strip() and not line.lstrip().startswith("//"))
+
+
 def _clean_box_html(h):
     """Strip redundant empty class attrs and duplicate n n classes in SSR track-record fragment."""
     return h.replace(' class=""', "").replace(' class="n n"', ' class="n"')
@@ -953,11 +961,10 @@ def main():
             "g": compact_games}
 
     track = "".join(
-        f'<details open><summary>{esc(s["title"])}</summary>{_clean_box_html(s["html"])}</details>' if s["n"] == 2
-        else f'<details data-track="{s["n"]}"><summary>{esc(s["title"])}</summary><div class="tr-body"><p class="muted">Opens on click.</p></div></details>'
+        f'<details{" open" if s["n"] == 2 else ""} data-track="{s["n"]}"><summary>{esc(s["title"])}</summary><div class="tr-body"><p class="muted">{"Loading track record…" if s["n"] == 2 else "Opens on click."}</p></div></details>'
         for s in box["sections"]
     )
-    css, js = rd("site/style.css"), rd("site/app.js")
+    css, js = _minify_css(rd("site/style.css")), _minify_js(rd("site/app.js"))
     data_json = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     cr = up.get("consensus_record") or {}
     ssr_n = 10

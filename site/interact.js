@@ -3,8 +3,40 @@
   const GB = window.__gb;
   if (!GB || GB._loaded) return;
   GB._loaded = true;
-  const { D, C, LG, DAYS, TODAY, GAMES, $, esc, chip, timeET, fetchLeague, updateFreshnessUI } = GB;
+  const { D, C, GAMES, $, esc, chip, ymd, timeET, words, rawEv, putRows, fetchLeague, updateFreshnessUI } = GB;
+  const TZ = 'America/Toronto';
+  const LG = { nfl: ['NFL', 'football/nfl', 'nfl'], cfb: ['College football (FBS)', 'football/college-football', 'college-football'], nba: ['NBA', 'basketball/nba', 'nba'], nhl: ['NHL', 'hockey/nhl', 'nhl'] };
+  const F_DOW = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short' });
+  const F_DAY = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric' });
+  const DAYS = [];
+  for (let i = 0, t = Date.now(); i < 8; i++) {
+    const d = new Date(t + i * 86400000), dow = F_DOW.format(d);
+    DAYS.push({ key: ymd(d), dow, label: F_DAY.format(d) });
+    if (dow === 'Sun') break;
+  }
+  const TODAY = DAYS[0].key;
   const SUNDAY = DAYS[DAYS.length - 1].dow === 'Sun' ? DAYS[DAYS.length - 1].key : null;
+
+  let snapP = null;
+  GB.fallbackSnap = lg => {
+    if (!snapP) {
+      snapP = fetch('data/sports/schedule_snapshot.psv').then(r => { if (!r.ok) throw 0; return r.text(); }).then(txt => {
+        const R = [], n = Date.now();
+        for (const l of txt.split('\n')) {
+          if (!l || l[0] === '#') continue;
+          const c = l.split('|'), ms = Date.parse(c[2]), an = c[3] + ' ' + c[5], hn = c[4] + ' ' + c[6];
+          R.push({ lg: c[0], id: c[1], t: c[2], ms, day: ymd(new Date(ms)), a: c[3], h: c[4], an, hn, aw: new Set(words(an)), hw: new Set(words(hn)), line: c[7], ou: c[8], mla: c[9], mlh: c[10], state: ms > n ? 'pre' : 'unknown', det: '', live: false });
+        }
+        return R;
+      }).catch(() => []);
+    }
+    return snapP.then(all => { const R = all.filter(r => r.lg === lg); putRows(lg, R); return R; });
+  };
+  function getEV() {
+    const out = [];
+    for (const lg in rawEv) for (const id in rawEv[lg]) out.push(rawEv[lg][id]);
+    return out.sort((x, y) => x.ms - y.ms);
+  }
 
   // Inject interaction-only & below-the-fold CSS once
   const stEl = document.createElement('style');
@@ -101,7 +133,7 @@
     return h;
   }
   function renderSched() {
-    const EV = GB.getEV(), by = Object.create(null);
+    const EV = getEV(), by = Object.create(null);
     let weekCnt = 0;
     for (let i = 0; i < EV.length; i++) {
       const e = EV[i];
