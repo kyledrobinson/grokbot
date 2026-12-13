@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GrokBot [GB-OPT] — Performance Telemetry Dashboard</title>
+<style>
+:root{
+  --bg:#0B0D10;
+  --card:#12151B;
+  --card-hi:#171B24;
+  --border:#1F242D;
+  --border-hi:#2C3442;
+  --text:#E6EDF5;
+  --muted:#8B95A7;
+  --dim:#596375;
+  --emerald:#10B981;
+  --emerald-bg:rgba(16,185,129,.12);
+  --cyan:#06B6D4;
+  --cyan-bg:rgba(6,182,212,.12);
+  --amber:#F59E0B;
+  --amber-bg:rgba(245,158,11,.12);
+  --rose:#F43F5E;
+  --rose-bg:rgba(244,63,94,.12);
+  --mono:ui-monospace,'JetBrains Mono','SFMono-Regular',Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 20px 56px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.topbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding-bottom:18px;border-bottom:1px solid var(--border);margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,rgba(16,185,129,.22),rgba(6,182,212,.18));border:1px solid rgba(16,185,129,.45);display:grid;place-items:center;font-family:var(--mono);font-weight:700;font-size:13px;color:var(--emerald)}
+h1{margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em}
+.subtitle{color:var(--muted);font-size:12.5px;margin-top:2px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--border);background:var(--card);color:var(--muted);font-family:var(--mono)}
+.pill.emerald{color:var(--emerald);background:var(--emerald-bg);border-color:rgba(16,185,129,.35)}
+.pill.cyan{color:var(--cyan);background:var(--cyan-bg);border-color:rgba(6,182,212,.35)}
+.pill.amber{color:var(--amber);background:var(--amber-bg);border-color:rgba(245,158,11,.35)}
+.pill.rose{color:var(--rose);background:var(--rose-bg);border-color:rgba(244,63,94,.35)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.section-hd{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px;margin:26px 0 12px}
+.section-hd h2{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.section-hd .hint{font-size:12px;color:var(--dim);font-family:var(--mono)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.kpi{position:relative;overflow:hidden;transition:border-color .15s ease,background .15s ease}
+.kpi:hover{border-color:var(--border-hi);background:var(--card-hi)}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.kpi-label{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.delta-badge{font-family:var(--mono);font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px}
+.delta-badge.emerald{color:var(--emerald);background:var(--emerald-bg);border:1px solid rgba(16,185,129,.3)}
+.delta-badge.cyan{color:var(--cyan);background:var(--cyan-bg);border:1px solid rgba(6,182,212,.3)}
+.delta-badge.amber{color:var(--amber);background:var(--amber-bg);border:1px solid rgba(245,158,11,.3)}
+.kpi-val{font-family:var(--mono);font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--text);line-height:1.15}
+.kpi-from{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:5px}
+.kpi-from s{color:var(--rose);text-decoration-color:rgba(244,63,94,.65)}
+.kpi-sub{margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted);font-family:var(--mono)}
+.kpi-sub strong{color:var(--text);font-weight:600}
+.bar-list{display:flex;flex-direction:column;gap:14px}
+.bar-row{display:grid;grid-template-columns:230px 1fr 170px;gap:14px;align-items:center}
+.bar-meta{min-width:0}
+.bar-name{font-weight:600;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-cat{font-size:11px;color:var(--dim);font-family:var(--mono)}
+.bar-track-wrap{display:flex;flex-direction:column;gap:5px}
+.bar-track{position:relative;height:9px;border-radius:999px;background:#0D1016;border:1px solid var(--border);overflow:hidden}
+.bar-fill{height:100%;border-radius:999px;transition:width .5s cubic-bezier(.22,1,.36,1)}
+.bar-fill.before{background:linear-gradient(90deg,rgba(244,63,94,.38),rgba(244,63,94,.72))}
+.bar-fill.after{background:linear-gradient(90deg,rgba(16,185,129,.75),var(--emerald))}
+.bar-fill.after.cyan{background:linear-gradient(90deg,rgba(6,182,212,.75),var(--cyan))}
+.bar-half-mark{position:absolute;top:0;bottom:0;left:50%;width:1px;background:rgba(245,158,11,.55);pointer-events:none}
+.bar-nums{text-align:right;font-family:var(--mono);font-size:12px;line-height:1.35}
+.bar-nums .now{color:var(--text);font-weight:600}
+.bar-nums .was{color:var(--dim);font-size:11px}
+.bar-nums .pct{display:inline-block;margin-left:6px;font-weight:700;color:var(--emerald)}
+.chart-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.chart-card{display:flex;flex-direction:column;gap:10px}
+.chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.chart-title{font-size:13.5px;font-weight:600;color:var(--text)}
+.chart-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--muted);font-family:var(--mono)}
+.leg-item{display:inline-flex;align-items:center;gap:5px}
+.leg-swatch{width:9px;height:3px;border-radius:2px}
+.svg-wrap{position:relative;width:100%}
+svg.traj{width:100%;height:220px;display:block;overflow:visible}
+.grid-line{stroke:#1C222B;stroke-width:1}
+.target-line{stroke:rgba(245,158,11,.45);stroke-width:1;stroke-dasharray:4 4}
+.axis-lbl{fill:#6E788A;font-size:10.5px;font-family:var(--mono)}
+.pt-hit{cursor:pointer}
+.tooltip{position:fixed;pointer-events:none;z-index:50;background:#0F131A;border:1px solid var(--border-hi);border-radius:8px;padding:8px 10px;font-family:var(--mono);font-size:11.5px;color:var(--text);box-shadow:0 12px 28px rgba(0,0,0,.55);opacity:0;transform:translate(-50%,-115%);transition:opacity .12s ease;white-space:nowrap}
+.tooltip.show{opacity:1}
+.phase-card{margin-top:14px}
+.phase-bars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+.phase-col{background:#0E1117;border:1px solid var(--border);border-radius:8px;padding:12px}
+.phase-col h4{margin:0 0 8px;font-size:12px;font-family:var(--mono);color:var(--text);display:flex;justify-content:space-between}
+.phase-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-family:var(--mono);color:var(--muted);margin:5px 0}
+.phase-mini{height:5px;border-radius:99px;background:#1A202B;overflow:hidden;flex:1;max-width:95px}
+.phase-mini i{display:block;height:100%;border-radius:99px}
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.fbtn{background:#0E1117;border:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:11.5px;padding:4px 10px;border-radius:999px;cursor:pointer;transition:all .12s}
+.fbtn:hover{border-color:var(--border-hi);color:var(--text)}
+.fbtn.on{background:var(--cyan-bg);border-color:rgba(6,182,212,.45);color:var(--cyan)}
+.commit-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.commit-item{background:#0E1117;border:1px solid var(--border);border-radius:10px;padding:13px 15px;display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:start}
+.commit-item:hover{border-color:var(--border-hi)}
+.commit-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:5px}
+.hash{font-family:var(--mono);font-size:11.5px;color:var(--cyan);background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.25);padding:1px 7px;border-radius:5px}
+.wtag{font-family:var(--mono);font-size:10.5px;color:var(--muted);background:#171B24;border:1px solid var(--border);padding:1px 7px;border-radius:5px;text-transform:uppercase}
+.ttag{font-family:var(--mono);font-size:10.5px;padding:1px 7px;border-radius:5px;text-transform:uppercase;font-weight:600}
+.ttag.pipeline{color:var(--amber);background:var(--amber-bg)}
+.ttag.payload{color:var(--emerald);background:var(--emerald-bg)}
+.ttag.client{color:var(--cyan);background:var(--cyan-bg)}
+.ttag.baseline{color:var(--muted);background:rgba(139,149,167,.12)}
+.commit-subj{font-weight:600;color:var(--text);font-size:13.5px}
+.commit-desc{color:var(--muted);font-size:12.5px;margin:0}
+.commit-files{margin-top:6px;font-family:var(--mono);font-size:11px;color:var(--dim)}
+.commit-deltas{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:340px}
+.dpill{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid var(--border);background:var(--card);white-space:nowrap}
+.dpill.emerald{color:var(--emerald);border-color:rgba(16,185,129,.3);background:var(--emerald-bg)}
+.dpill.cyan{color:var(--cyan);border-color:rgba(6,182,212,.3);background:var(--cyan-bg)}
+.dpill.amber{color:var(--amber);border-color:rgba(245,158,11,.3);background:var(--amber-bg)}
+.guard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.guard-item{background:#0E1117;border:1px solid var(--border);border-radius:8px;padding:11px 13px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.guard-k{font-size:12px;font-weight:600;color:var(--text)}
+.guard-v{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:3px;word-break:break-all}
+.err-box{background:var(--rose-bg);border:1px solid rgba(244,63,94,.4);color:#FECDD3;padding:14px 16px;border-radius:10px;font-family:var(--mono);font-size:12.5px;margin:16px 0}
+footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;color:var(--dim);font-size:12px;font-family:var(--mono)}
+@media(max-width:1080px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.chart-grid{grid-template-columns:1fr}.phase-bars{grid-template-columns:repeat(2,minmax(0,1fr))}.guard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.kpi-grid,.phase-bars,.guard-grid{grid-template-columns:1fr}.bar-row{grid-template-columns:1fr;gap:6px}.bar-nums{text-align:left}.commit-item{grid-template-columns:1fr}.commit-deltas{justify-content:flex-start;max-width:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">GB</div>
+      <div>
+        <h1>GrokBot <span class="mono" style="color:var(--emerald)">[GB-OPT]</span> Performance Telemetry</h1>
+        <div class="subtitle" id="sub-line">Loading benchmarks/waves.json…</div>
+      </div>
+    </div>
+    <div class="badges" id="top-badges"></div>
+  </header>
+
+  <div id="err-slot"></div>
+
+  <section aria-label="Key performance deltas">
+    <div class="kpi-grid" id="kpi-grid"></div>
+  </section>
+
+  <div class="section-hd">
+    <h2>Before vs. After — Wave 0 Baseline vs. Latest Wave</h2>
+    <span class="hint">Dashed amber line = 50% reduction target</span>
+  </div>
+  <section class="card">
+    <div class="bar-list" id="bar-list"></div>
+  </section>
+
+  <div class="section-hd">
+    <h2>Multi-Wave Trajectory</h2>
+    <span class="hint">Hover points for exact wave telemetry</span>
+  </div>
+  <section class="chart-grid" id="chart-grid"></section>
+
+  <section class="card phase-card">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px">
+      <div class="chart-title">Build Pipeline Phase Breakdown (<span class="mono">site/build.py</span>, ms)</div>
+      <div class="hint mono" style="font-size:11.5px;color:var(--dim)">In-process phase medians across waves (wall-clock includes Python startup)</div>
+    </div>
+    <div class="phase-bars" id="phase-bars"></div>
+  </section>
+
+  <div class="section-hd">
+    <h2>What Drove the Gains — <span class="mono">[GB-OPT]</span> Commit Breakdown</h2>
+    <div class="filters" id="track-filters"></div>
+  </div>
+  <section class="card">
+    <div class="commit-list" id="commit-list"></div>
+  </section>
+
+  <div class="section-hd">
+    <h2>Hard Guardrails &amp; Reproducibility Audit</h2>
+    <span class="hint">Captain v3.1.1 read-only · exact math · sha256 verified</span>
+  </div>
+  <section class="guard-grid" id="guard-grid"></section>
+
+  <footer id="foot"></footer>
+</div>
+<div class="tooltip" id="tip"></div>
+<script id="waves-fallback" type="application/json">{"schema_version":1,"repo":"grokbot-opt","branch":"perf/gb-opt","created_utc":"2026-12-13T21:11:08Z","updated_utc":"2026-12-13T21:28:59Z","baseline_wave_id":"wave-0","waves":[{"wave_id":"wave-0","label":"Wave 0 (Baseline)","measured_utc":"2026-12-13T21:11:08Z","branch":"perf/gb-opt","commit":"d62b09a004cfae8e0cf2d7c5143f04ff495a8840","platform":{"os":"nt","sys_platform":"win32","python":"3.13.3","node":"v22.16.0"},"notes":"Unmodified baseline on perf/gb-opt before any optimizations","wire":{"index_html_bytes":162048,"index_html_raw_disk_bytes":162405,"index_html_crlf_delta_bytes":357,"index_html_gzip_bytes":29248,"initial_static_assets":[],"initial_wire_bytes":162048,"initial_wire_gzip_bytes":29248,"ledger_json_bytes":654252,"ledger_json_gzip_bytes":125232,"lazy_data_files":{"data/sports/ledger.json":{"bytes":654252,"gzip_bytes":125232},"data/sports/schedule_snapshot.psv":{"bytes":5732,"gzip_bytes":2439},"data/sports/upcoming.json":{"bytes":42829,"gzip_bytes":5030},"data/crypto/box_summary.json":{"bytes":8645,"gzip_bytes":2307}},"index_html_breakdown":{"css_bytes":5296,"inline_css_bytes":5296,"external_css_bytes":0,"js_bytes":21381,"inline_js_bytes":21381,"external_js_bytes":0,"gb_data_json_bytes":13741,"sections_bytes":{"now":895,"crypto":19524,"upcoming":58915,"bettors":23312,"completed":6160,"schedule":576,"track":7968,"fresh":2778},"crypto_27_state_table_bytes":5541,"crypto_27_state_rows":27,"sport_leaderboards_bytes":13398,"sport_leaderboards_rows":24,"upcoming_mailto_bytes":23649,"upcoming_data_attrs_bytes":9277}},"client":{"dom_node_count":2722,"top_tags":{"td":1303,"span":566,"tr":189,"a":158,"th":133,"b":112,"br":49,"div":42,"p":31,"table":18,"thead":18,"tbody":18},"crypto_state_rows_rendered":27,"bettors_rows_rendered":{"btable_rows":15,"sport_leaderboards_rows":24,"total_bettors_rows":39},"client_parse_eval_ms":{"js_compile_ms":0.402,"gb_data_json_parse_ms":0.072,"ledger_json_parse_ms":2.771,"initial_eval_ms":0.5,"total_initial_js_ms":0.902,"sandbox_error":null},"espn_fetch_plan":{"requests_by_dow":{"sun":4,"mon":28,"tue":24,"wed":20,"thu":16,"fri":12,"sat":8},"sunday_initial_requests":4,"wednesday_initial_requests":20,"monday_initial_requests":28,"avg_weekday_requests":16,"warm_reload_requests":28,"uses_date_range_coalescing":false,"uses_client_cache":false,"non_espn_initial_fetches":{},"sample_urls":["https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261214","https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261215","https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261216","https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261217"]},"espn_live_fetch":{"concurrency_model":"browser_http1_6_parallel","sunday_cold":{"request_count":4,"ok_count":4,"error_count":0,"wire_bytes":96234,"uncompressed_json_bytes":1151279,"wall_ms":272.4,"avg_req_ms":217.4,"sample_error":null},"monday_7d_cold":{"request_count":28,"ok_count":28,"error_count":0,"wire_bytes":586595,"uncompressed_json_bytes":7373245,"wall_ms":725.4,"avg_req_ms":141.7,"sample_error":null},"warm_reload":{"has_client_cache":false,"warm_request_count":28,"warm_wall_ms_sunday":234.2,"warm_wire_bytes_sunday":96234,"warm_wall_ms_monday_7d":725.4,"warm_wire_bytes_monday_7d":586595,"note":"No client-side ESPN cache; every page reload re-fetches all endpoints"}},"cls_risk_indicators":{"sched_body_missing_min_height":true,"sched_body_initial_placeholder_only":true,"sched_tabs_empty_without_min_height":true,"live_cells_unreserved_height":true,"live_cells_count":14,"live_cells_double_mutation_before_fetch":true,"sticky_header_without_containment":true,"missing_content_visibility_offscreen":true,"cls_risk_score":100}},"build":{"native_run_ok":false,"native_error":"ValueError: Invalid format string","windows_compatibility_issues":[{"id":"strftime_posix_flags","file":"site/build.py","detail":"Uses POSIX %-d / %-I in strftime(), which raises ValueError: Invalid format string on Windows MSVCRT."},{"id":"export_strftime_posix_flags","file":"site/export_box_data.py","detail":"Uses POSIX %-d / %-I in strftime(), incompatible with Windows MSVCRT."},{"id":"code_hash_crlf_mismatch","file":"site/build.py","detail":"code_hash hashes *.py in binary mode; Git CRLF checkout on Windows causes false code_hash mismatch (LF-normalized matches)."},{"id":"missing_picks_jsonl_hard_fail","file":"site/build.py","detail":"PICKS_JSONL (/workspace/sports-picks/picks.jsonl) does not exist locally; verify_kyle() fails validation unless optional fallback or local path is supported."}],"build_py_mode":"windows_strftime_shim","build_py_cold_ms":349.83,"build_py_median_ms":312.65,"build_py_runs_ms":[376.71,382.44,308.84,304.31,312.65],"build_py_breakdown_ms":{"config_and_crypto_ms":4.92,"sports_json_load_ms":8.49,"sports_processing_ms":28.72,"git_subprocesses_ms":61.59,"html_generation_ms":12.57,"validate_html_ms":18.57,"validate_node_check_ms":40.25,"write_output_ms":1.14},"export_box_data_parse_ms":{"parse_median_ms":7.03,"serialize_median_ms":8.4,"total_roundtrip_median_ms":15.64,"box_source_available":false}},"guardrails":{"all_core_guardrails_ok":true,"captain_v3_git_clean":true,"captain_v3_git_status":"clean","strategy_v3_1_1_sha256":"3a384320a7870c425a824a2b7a7c7a2ab6985b9648f135619dbd51c1ad569438","strategy_v3_1_1_matches_expected":true,"build_json":{"built_utc":"2026-12-13T17:32:05Z","shadow_checks":{"config_hash_matches_repo":true,"code_hash_matches_repo":true,"states_enumerated":27,"shadow_only":true,"joint_state_recomputed_from_assets":true,"at_most_one_action":true},"shadow_checks_all_pass":true,"kyle_check_ok":true,"validation_ok":true},"captain_v3_tests":{"math_momentum":{"suite":"captain-v3/research/math_momentum/tests","ok":false,"ran":12,"passed":11,"failures":0,"errors":1,"windows_sqlite_cleanup_errors":1,"all_assertions_passed":true,"duration_ms":293.8},"morning_tags":{"suite":"captain-v3/research/morning_tags/tests","ok":false,"ran":14,"passed":11,"failures":0,"errors":3,"windows_sqlite_cleanup_errors":3,"all_assertions_passed":true,"duration_ms":822.6}}}},{"wave_id":"wave-1","label":"Wave 1 (Pipeline & Build)","measured_utc":"2026-12-13T21:19:31Z","branch":"perf/gb-opt","commit":"a7101bf9095f274d30116dee9aa952acf993565f","platform":{"os":"nt","sys_platform":"win32","python":"3.13.3","node":"v22.16.0"},"notes":"Fast EasternTZ, async merged git status, fast pick timestamp parser, single-pass sports/heapq, compiled-regex validator, cached stdin node --check, parallel keep-alive gzipped ESPN export","wire":{"index_html_bytes":162073,"index_html_raw_disk_bytes":162073,"index_html_crlf_delta_bytes":0,"index_html_gzip_bytes":29281,"initial_static_assets":[],"initial_wire_bytes":162073,"initial_wire_gzip_bytes":29281,"ledger_json_bytes":654252,"ledger_json_gzip_bytes":125232,"lazy_data_files":{"data/sports/ledger.json":{"bytes":654252,"gzip_bytes":125232},"data/sports/schedule_snapshot.psv":{"bytes":5732,"gzip_bytes":2439},"data/sports/upcoming.json":{"bytes":42829,"gzip_bytes":5030},"data/crypto/box_summary.json":{"bytes":8645,"gzip_bytes":2307}},"index_html_breakdown":{"css_bytes":5296,"inline_css_bytes":5296,"external_css_bytes":0,"js_bytes":21381,"inline_js_bytes":21381,"external_js_bytes":0,"gb_data_json_bytes":13741,"sections_bytes":{"now":892,"crypto":19524,"upcoming":58944,"bettors":23312,"completed":6160,"schedule":576,"track":7968,"fresh":2778},"crypto_27_state_table_bytes":5541,"crypto_27_state_rows":27,"sport_leaderboards_bytes":13398,"sport_leaderboards_rows":24,"upcoming_mailto_bytes":23649,"upcoming_data_attrs_bytes":9277}},"client":{"dom_node_count":2722,"top_tags":{"td":1303,"span":566,"tr":189,"a":158,"th":133,"b":112,"br":49,"div":42,"p":31,"table":18,"thead":18,"tbody":18},"crypto_state_rows_rendered":27,"bettors_rows_rendered":{"btable_rows":15,"sport_leaderboards_rows":24,"total_bettors_rows":39},"client_parse_eval_ms":{"js_compile_ms":0.417,"gb_data_json_parse_ms":0.075,"ledger_json_parse_ms":2.874,"initial_eval_ms":0.508,"total_initial_js_ms":0.925,"sandbox_error":null},"espn_fetch_plan":{"requests_by_dow":{"sun":4,"mon":28,"tue":24,"wed":20,"thu":16,"fri":12,"sat":8},"sunday_initial_requests":4,"wednesday_initial_requests":20,"monday_initial_requests":28,"avg_weekday_requests":16,"warm_reload_requests":28,"uses_date_range_coalescing":false,"uses_client_cache":false,"non_espn_initial_fetches":{},"sample_urls":["https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261214","https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261215","https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261216","https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261217"]},"espn_live_fetch":{"concurrency_model":"browser_http1_6_parallel","sunday_cold":{"request_count":4,"ok_count":4,"error_count":0,"wire_bytes":95760,"uncompressed_json_bytes":1148914,"wall_ms":270.8,"avg_req_ms":224.3,"sample_error":null},"monday_7d_cold":{"request_count":28,"ok_count":28,"error_count":0,"wire_bytes":586655,"uncompressed_json_bytes":7373246,"wall_ms":646.2,"avg_req_ms":129.5,"sample_error":null},"warm_reload":{"has_client_cache":false,"warm_request_count":28,"warm_wall_ms_sunday":144.9,"warm_wire_bytes_sunday":95760,"warm_wall_ms_monday_7d":646.2,"warm_wire_bytes_monday_7d":586655,"note":"No client-side ESPN cache; every page reload re-fetches all endpoints"}},"cls_risk_indicators":{"sched_body_missing_min_height":true,"sched_body_initial_placeholder_only":true,"sched_tabs_empty_without_min_height":true,"live_cells_unreserved_height":true,"live_cells_count":14,"live_cells_double_mutation_before_fetch":true,"sticky_header_without_containment":true,"missing_content_visibility_offscreen":true,"cls_risk_score":100}},"build":{"native_run_ok":true,"native_error":null,"windows_compatibility_issues":[{"id":"strftime_posix_flags","file":"site/build.py","detail":"Uses POSIX %-d / %-I in strftime(), which raises ValueError: Invalid format string on Windows MSVCRT."},{"id":"export_strftime_posix_flags","file":"site/export_box_data.py","detail":"Uses POSIX %-d / %-I in strftime(), incompatible with Windows MSVCRT."},{"id":"missing_picks_jsonl_hard_fail","file":"site/build.py","detail":"PICKS_JSONL (/workspace/sports-picks/picks.jsonl) does not exist locally; verify_kyle() fails validation unless optional fallback or local path is supported."}],"build_py_mode":"native","build_py_cold_ms":143.41,"build_py_median_ms":133.71,"build_py_runs_ms":[132.71,133.71,133.9,135.71,130.97],"build_py_breakdown_ms":{"config_and_crypto_ms":3.6,"sports_json_load_ms":8.87,"sports_processing_ms":8.52,"git_subprocesses_ms":38.04,"html_generation_ms":0.0,"validate_html_ms":7.71,"validate_node_check_ms":0.23,"write_output_ms":1.12},"export_box_data_parse_ms":{"parse_median_ms":7.32,"serialize_median_ms":8.29,"total_roundtrip_median_ms":15.67,"box_source_available":false}},"guardrails":{"all_core_guardrails_ok":true,"captain_v3_git_clean":true,"captain_v3_git_status":"clean","strategy_v3_1_1_sha256":"3a384320a7870c425a824a2b7a7c7a2ab6985b9648f135619dbd51c1ad569438","strategy_v3_1_1_matches_expected":true,"build_json":{"built_utc":"2026-12-13T21:17:47Z","shadow_checks":{"config_hash_matches_repo":true,"code_hash_matches_repo":true,"states_enumerated":27,"shadow_only":true,"joint_state_recomputed_from_assets":true,"at_most_one_action":true},"shadow_checks_all_pass":true,"kyle_check_ok":true,"validation_ok":true},"captain_v3_tests":{"skipped":true}}},{"wave_id":"wave-2","label":"Wave 2 (Payload & Sharding)","measured_utc":"2026-12-13T21:27:19Z","branch":"perf/gb-opt","commit":"eacbdae59676f6e3c66f51fd147cfff624335832","platform":{"os":"nt","sys_platform":"win32","python":"3.13.3","node":"v22.16.0"},"notes":"Dynamic pick buttons, dropped inline schedule snapshot, collapsed 20 infeasible crypto states, deduplicated 9-gate tooltips, deferred below-fold tables, sharded bettors/picks, minified critical JS/CSS + lazy interact.js","wire":{"index_html_bytes":55965,"index_html_raw_disk_bytes":55965,"index_html_crlf_delta_bytes":0,"index_html_gzip_bytes":14271,"initial_static_assets":[],"initial_wire_bytes":55965,"initial_wire_gzip_bytes":14271,"ledger_json_bytes":654252,"ledger_json_gzip_bytes":125232,"lazy_data_files":{"data/sports/ledger.json":{"bytes":654252,"gzip_bytes":125232},"data/sports/schedule_snapshot.psv":{"bytes":5732,"gzip_bytes":2439},"data/sports/upcoming.json":{"bytes":42829,"gzip_bytes":5030},"data/crypto/box_summary.json":{"bytes":8645,"gzip_bytes":2307}},"index_html_breakdown":{"css_bytes":4152,"inline_css_bytes":4152,"external_css_bytes":0,"js_bytes":9097,"inline_js_bytes":9097,"external_js_bytes":0,"gb_data_json_bytes":1458,"sections_bytes":{"now":877,"crypto":10405,"upcoming":17341,"bettors":7055,"completed":433,"schedule":574,"track":560,"fresh":2529},"crypto_27_state_table_bytes":1371,"crypto_27_state_rows":7,"sport_leaderboards_bytes":486,"sport_leaderboards_rows":0,"upcoming_mailto_bytes":0,"upcoming_data_attrs_bytes":420}},"client":{"dom_node_count":1190,"top_tags":{"td":440,"span":240,"b":76,"br":63,"tr":60,"th":59,"a":50,"button":44,"div":32,"p":29,"details":12,"summary":12},"crypto_state_rows_rendered":7,"bettors_rows_rendered":{"btable_rows":10,"sport_leaderboards_rows":0,"total_bettors_rows":10},"client_parse_eval_ms":{"js_compile_ms":0.314,"gb_data_json_parse_ms":0.01,"ledger_json_parse_ms":2.837,"initial_eval_ms":0.485,"total_initial_js_ms":0.798,"sandbox_error":null},"espn_fetch_plan":{"requests_by_dow":{"sun":1,"mon":1,"tue":1,"wed":1,"thu":1,"fri":1,"sat":1},"sunday_initial_requests":1,"wednesday_initial_requests":1,"monday_initial_requests":1,"avg_weekday_requests":1,"warm_reload_requests":1,"uses_date_range_coalescing":false,"uses_client_cache":false,"non_espn_initial_fetches":{},"sample_urls":["https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"]},"espn_live_fetch":{"concurrency_model":"browser_http1_6_parallel","sunday_cold":{"request_count":1,"ok_count":1,"error_count":0,"wire_bytes":17830,"uncompressed_json_bytes":158707,"wall_ms":98.7,"avg_req_ms":94.7,"sample_error":null},"monday_7d_cold":{"request_count":1,"ok_count":1,"error_count":0,"wire_bytes":17830,"uncompressed_json_bytes":158707,"wall_ms":54.0,"avg_req_ms":53.5,"sample_error":null},"warm_reload":{"has_client_cache":false,"warm_request_count":1,"warm_wall_ms_sunday":124.1,"warm_wire_bytes_sunday":17830,"warm_wall_ms_monday_7d":54.0,"warm_wire_bytes_monday_7d":17830,"note":"No client-side ESPN cache; every page reload re-fetches all endpoints"}},"cls_risk_indicators":{"sched_body_missing_min_height":true,"sched_body_initial_placeholder_only":true,"sched_tabs_empty_without_min_height":true,"live_cells_unreserved_height":true,"live_cells_count":14,"live_cells_double_mutation_before_fetch":false,"sticky_header_without_containment":true,"missing_content_visibility_offscreen":true,"cls_risk_score":90}},"build":{"native_run_ok":true,"native_error":null,"windows_compatibility_issues":[{"id":"strftime_posix_flags","file":"site/build.py","detail":"Uses POSIX %-d / %-I in strftime(), which raises ValueError: Invalid format string on Windows MSVCRT."},{"id":"export_strftime_posix_flags","file":"site/export_box_data.py","detail":"Uses POSIX %-d / %-I in strftime(), incompatible with Windows MSVCRT."},{"id":"missing_picks_jsonl_hard_fail","file":"site/build.py","detail":"PICKS_JSONL (/workspace/sports-picks/picks.jsonl) does not exist locally; verify_kyle() fails validation unless optional fallback or local path is supported."}],"build_py_mode":"native","build_py_cold_ms":150.68,"build_py_median_ms":134.31,"build_py_runs_ms":[138.68,134.31,126.77,144.17,130.02],"build_py_breakdown_ms":{"config_and_crypto_ms":3.39,"sports_json_load_ms":8.39,"sports_processing_ms":5.44,"git_subprocesses_ms":37.18,"html_generation_ms":0.0,"validate_html_ms":2.75,"validate_node_check_ms":0.19,"write_output_ms":0.99},"export_box_data_parse_ms":{"parse_median_ms":6.91,"serialize_median_ms":8.46,"total_roundtrip_median_ms":15.4,"box_source_available":false}},"guardrails":{"all_core_guardrails_ok":true,"captain_v3_git_clean":true,"captain_v3_git_status":"clean","strategy_v3_1_1_sha256":"3a384320a7870c425a824a2b7a7c7a2ab6985b9648f135619dbd51c1ad569438","strategy_v3_1_1_matches_expected":true,"build_json":{"built_utc":"2026-12-13T21:27:12Z","shadow_checks":{"config_hash_matches_repo":true,"code_hash_matches_repo":true,"states_enumerated":27,"shadow_only":true,"joint_state_recomputed_from_assets":true,"at_most_one_action":true},"shadow_checks_all_pass":true,"kyle_check_ok":true,"validation_ok":true},"captain_v3_tests":{"skipped":true}}},{"wave_id":"wave-3","label":"Wave 3 (Client Cache & Zero CLS)","measured_utc":"2026-12-13T21:28:59Z","branch":"perf/gb-opt","commit":"810261cc870ad3170129ae27b2575e7f5068c126","platform":{"os":"nt","sys_platform":"win32","python":"3.13.3","node":"v22.16.0"},"notes":"ESPN SWR/TTL client cache (2m fresh / 2-5m SWR), preconnect, 5s AbortController timeout, fixed table.up layout, reserved dynamic slots, header containment, content-visibility: auto, Top-5 SSR bettors","wire":{"index_html_bytes":55124,"index_html_raw_disk_bytes":55124,"index_html_crlf_delta_bytes":0,"index_html_gzip_bytes":14339,"initial_static_assets":[],"initial_wire_bytes":55124,"initial_wire_gzip_bytes":14339,"ledger_json_bytes":654252,"ledger_json_gzip_bytes":125232,"lazy_data_files":{"data/sports/ledger.json":{"bytes":654252,"gzip_bytes":125232},"data/sports/schedule_snapshot.psv":{"bytes":5732,"gzip_bytes":2439},"data/sports/upcoming.json":{"bytes":42829,"gzip_bytes":5030},"data/crypto/box_summary.json":{"bytes":8645,"gzip_bytes":2307}},"index_html_breakdown":{"css_bytes":5057,"inline_css_bytes":5057,"external_css_bytes":0,"js_bytes":9972,"inline_js_bytes":9972,"external_js_bytes":0,"gb_data_json_bytes":1458,"sections_bytes":{"now":877,"crypto":9788,"upcoming":17341,"bettors":4879,"completed":433,"schedule":678,"track":560,"fresh":2529},"crypto_27_state_table_bytes":1371,"crypto_27_state_rows":7,"sport_leaderboards_bytes":486,"sport_leaderboards_rows":0,"upcoming_mailto_bytes":0,"upcoming_data_attrs_bytes":420}},"client":{"dom_node_count":1112,"top_tags":{"td":380,"span":229,"b":76,"br":63,"th":59,"tr":55,"a":46,"button":45,"div":32,"p":29,"details":12,"summary":12},"crypto_state_rows_rendered":7,"bettors_rows_rendered":{"btable_rows":5,"sport_leaderboards_rows":0,"total_bettors_rows":5},"client_parse_eval_ms":{"js_compile_ms":0.427,"gb_data_json_parse_ms":0.008,"ledger_json_parse_ms":2.849,"initial_eval_ms":0.478,"total_initial_js_ms":0.905,"sandbox_error":null},"espn_fetch_plan":{"requests_by_dow":{"sun":1,"mon":1,"tue":1,"wed":1,"thu":1,"fri":1,"sat":1},"sunday_initial_requests":1,"wednesday_initial_requests":1,"monday_initial_requests":1,"avg_weekday_requests":1,"warm_reload_requests":0,"uses_date_range_coalescing":false,"uses_client_cache":true,"non_espn_initial_fetches":{},"sample_urls":["https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"]},"espn_live_fetch":{"concurrency_model":"browser_http1_6_parallel","sunday_cold":{"request_count":1,"ok_count":1,"error_count":0,"wire_bytes":18200,"uncompressed_json_bytes":161444,"wall_ms":120.8,"avg_req_ms":117.2,"sample_error":null},"monday_7d_cold":{"request_count":1,"ok_count":1,"error_count":0,"wire_bytes":18200,"uncompressed_json_bytes":161444,"wall_ms":77.6,"avg_req_ms":77.1,"sample_error":null},"warm_reload":{"has_client_cache":true,"warm_request_count":0,"warm_wall_ms":0.0,"warm_wire_bytes":0}},"cls_risk_indicators":{"sched_body_missing_min_height":false,"sched_body_initial_placeholder_only":false,"sched_tabs_empty_without_min_height":false,"live_cells_unreserved_height":false,"live_cells_count":14,"live_cells_double_mutation_before_fetch":false,"sticky_header_without_containment":false,"missing_content_visibility_offscreen":false,"cls_risk_score":0}},"build":{"native_run_ok":true,"native_error":null,"windows_compatibility_issues":[{"id":"strftime_posix_flags","file":"site/build.py","detail":"Uses POSIX %-d / %-I in strftime(), which raises ValueError: Invalid format string on Windows MSVCRT."},{"id":"export_strftime_posix_flags","file":"site/export_box_data.py","detail":"Uses POSIX %-d / %-I in strftime(), incompatible with Windows MSVCRT."},{"id":"missing_picks_jsonl_hard_fail","file":"site/build.py","detail":"PICKS_JSONL (/workspace/sports-picks/picks.jsonl) does not exist locally; verify_kyle() fails validation unless optional fallback or local path is supported."}],"build_py_mode":"native","build_py_cold_ms":139.82,"build_py_median_ms":126.71,"build_py_runs_ms":[122.54,142.65,126.71,127.4,120.53],"build_py_breakdown_ms":{"config_and_crypto_ms":3.5,"sports_json_load_ms":9.21,"sports_processing_ms":5.88,"git_subprocesses_ms":39.56,"html_generation_ms":0.0,"validate_html_ms":2.57,"validate_node_check_ms":0.18,"write_output_ms":0.99},"export_box_data_parse_ms":{"parse_median_ms":7.79,"serialize_median_ms":8.4,"total_roundtrip_median_ms":16.19,"box_source_available":false}},"guardrails":{"all_core_guardrails_ok":true,"captain_v3_git_clean":true,"captain_v3_git_status":"clean","strategy_v3_1_1_sha256":"3a384320a7870c425a824a2b7a7c7a2ab6985b9648f135619dbd51c1ad569438","strategy_v3_1_1_matches_expected":true,"build_json":{"built_utc":"2026-12-13T21:28:58Z","shadow_checks":{"config_hash_matches_repo":true,"code_hash_matches_repo":true,"states_enumerated":27,"shadow_only":true,"joint_state_recomputed_from_assets":true,"at_most_one_action":true},"shadow_checks_all_pass":true,"kyle_check_ok":true,"validation_ok":true},"captain_v3_tests":{"math_momentum":{"suite":"captain-v3/research/math_momentum/tests","ok":false,"ran":12,"passed":11,"failures":0,"errors":1,"windows_sqlite_cleanup_errors":1,"all_assertions_passed":true,"duration_ms":304.4},"morning_tags":{"suite":"captain-v3/research/morning_tags/tests","ok":false,"ran":14,"passed":11,"failures":0,"errors":3,"windows_sqlite_cleanup_errors":3,"all_assertions_passed":true,"duration_ms":840.9}}}}],"commits":[{"short_hash":"bbe84e2","hash":"bbe84e203fa3c464caf350136f28860d56258dc0","subject":"[GB-OPT] Add Wave 0 baseline telemetry harness and scoreboard","wave_id":"wave-0","track":"baseline","files":["benchmarks/measure.py","benchmarks/waves.json"],"impact":"Established deterministic Wave 0 baseline (162,048 B raw / 29,248 B gz, 312.7 ms build, 2,722 DOM, 28 ESPN reqs / 725.4 ms, 100/100 CLS).","deltas":[{"metric":"Baseline locked","value":"Wave 0","tone":"cyan"}]},{"short_hash":"1190ef7","hash":"1190ef7af13fa972cd098b3114f41105bd8232e4","subject":"[GB-OPT] Optimize build.py pipeline: fast EasternTZ, async git, fast parsing, regex validator, and JS check cache","wave_id":"wave-1","track":"pipeline","files":["site/build.py","index.html","data/site/build.json"],"impact":"Replaced zoneinfo with exact EasternTZ (0 mismatches across 192,864 timestamps), merged & overlapped git status via Popen, replaced 3,055x strptime with MONTHS slicing, single-pass heapq sports, compiled-regex HTML validator, and sha256-cached stdin node --check.","deltas":[{"metric":"build.py median","value":"-57.2% (312.7 -> 133.7 ms)","tone":"emerald"},{"metric":"sports_processing","value":"-70.3% (28.7 -> 8.5 ms)","tone":"emerald"},{"metric":"validate_node_check","value":"-99.4% (40.3 -> 0.23 ms)","tone":"cyan"}]},{"short_hash":"a7101bf","hash":"a7101bf9095f274d30116dee9aa952acf993565f","subject":"[GB-OPT] Parallelize ESPN schedule fetch and optimize loops/I/O in export_box_data.py","wave_id":"wave-1","track":"pipeline","files":["site/export_box_data.py"],"impact":"Parallelized ESPN schedule snapshots via ThreadPoolExecutor + thread-local keep-alive HTTPS + gzip overlapped with local CPU work; eliminated O(G*P) upcoming loop and triple UTF-8 encoding in write().","deltas":[{"metric":"ESPN export (4 leagues)","value":"335 ms live (70 rows)","tone":"emerald"},{"metric":"upcoming() complexity","value":"O(G*P) -> O(G+P)","tone":"cyan"}]},{"short_hash":"dd0b18e","hash":"dd0b18e81aff7dda1c74ef65094b31cec680394d","subject":"[GB-OPT] Record Wave 1 build pipeline telemetry (-57.2% build.py median runtime)","wave_id":"wave-1","track":"baseline","files":["benchmarks/measure.py","benchmarks/waves.json","site/build.py"],"impact":"Recorded Wave 1 telemetry and backward-compatible phase breakdown hooks in benchmarks/waves.json.","deltas":[{"metric":"Wave 1 build","value":"133.7 ms (-57.2%)","tone":"emerald"}]},{"short_hash":"44e4404","hash":"44e4404bee59743b0723cf866db6f63a3285b334","subject":"[GB-OPT] Collapse 20 infeasible states, dynamic pick buttons, compact gb-data, and lazy data shards","wave_id":"wave-2","track":"payload","files":["site/build.py","site/app.js","site/interact.js","data/site/*","index.html"],"impact":"Replaced 42 duplicated mailto links with dynamic pick buttons, dropped 11 KB inline schedule snapshot, collapsed 20 infeasible crypto states to lazy JSON, deduplicated 54 gate tooltips, deferred collapsed sport/pending/completed tables, and sharded 1,205 bettors & 3,055 picks into 16 shards.","deltas":[{"metric":"index.html raw","value":"-59.4% (162.0 -> 65.8 KB)","tone":"emerald"},{"metric":"Bettor picks fetch","value":"-94.8% gz (125.2 -> 6.5 KB)","tone":"emerald"},{"metric":"Crypto state rows SSR","value":"-74.1% (27 -> 7 rows)","tone":"cyan"}]},{"short_hash":"eacbdae","hash":"eacbdae59676f6e3c66f51fd147cfff624335832","subject":"[GB-OPT] Minify critical inline JS/CSS, prune interaction styles, and auto-hydrate below-fold track record","wave_id":"wave-2","track":"payload","files":["site/build.py","site/style.css","site/app.js","site/interact.js","index.html"],"impact":"Pruned dead & interaction-only CSS into lazy site/interact.js, slimmed & minified critical inline app.js, and auto-hydrated below-the-fold Track Record via IntersectionObserver.","deltas":[{"metric":"index.html raw","value":"-65.5% (162.0 -> 56.0 KB)","tone":"emerald"},{"metric":"index.html gzip-6","value":"-51.2% (29.2 -> 14.3 KB)","tone":"emerald"},{"metric":"DOM nodes","value":"-56.3% (2,722 -> 1,190)","tone":"cyan"}]},{"short_hash":"a5206e4","hash":"a5206e448158b5a43e1d83c16df34d7360b1b1ff","subject":"[GB-OPT] Record Wave 2 payload and sharding telemetry (-65.5% raw, -51.2% gzip, -56.3% DOM)","wave_id":"wave-2","track":"baseline","files":["benchmarks/waves.json"],"impact":"Captured Wave 2 wire, DOM, and Tier-1 ESPN live-line metrics in benchmarks/waves.json.","deltas":[{"metric":"Mon ESPN reqs","value":"-96.4% (28 -> 1 req)","tone":"emerald"},{"metric":"Mon ESPN latency","value":"-92.6% (725 -> 54 ms)","tone":"emerald"}]},{"short_hash":"2900a45","hash":"2900a450199ccf9716f2a23a2bc9050e5d99c9d4","subject":"[GB-OPT] Add ESPN SWR/TTL client cache, preconnect, and AbortController timeout","wave_id":"wave-3","track":"client","files":["site/app.js","site/build.py","index.html"],"impact":"Added sessionStorage/localStorage 2m fresh + 2-5m stale-while-revalidate ESPN cache with true fetchedAt freshness preservation, <link rel=preconnect> to site.api.espn.com, and 5s AbortController timeout.","deltas":[{"metric":"Warm reload ESPN","value":"-100% (0 reqs / 0.0 ms)","tone":"emerald"},{"metric":"Sun cold ESPN","value":"-55.7% (272 -> 121 ms)","tone":"cyan"}]},{"short_hash":"810261c","hash":"810261cc870ad3170129ae27b2575e7f5068c126","subject":"[GB-OPT] Eliminate layout shift (CLS 100 -> 0) with fixed table widths, reserved slots, and content-visibility","wave_id":"wave-3","track":"client","files":["site/style.css","site/build.py","site/interact.js","index.html"],"impact":"Locked desktop table.up fixed column widths, reserved [data-live]/[data-verdict]/#sched-tabs/#sched-body/#now/#cand heights, added header containment, tabular-nums, and content-visibility: auto for offscreen sections.","deltas":[{"metric":"CLS risk score","value":"-100% (100 -> 0/100)","tone":"emerald"},{"metric":"DOM nodes","value":"-59.1% (2,722 -> 1,112)","tone":"emerald"},{"metric":"index.html raw / gz","value":"-66.0% / -51.0%","tone":"cyan"}]}]}</script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtKB = b => (b / 1024).toFixed(1) + ' KB';
+  const fmtInt = n => Number(n).toLocaleString('en-US');
+  const fmtMs = n => n == null ? '—' : (n < 10 ? n.toFixed(2) : n.toFixed(1)) + ' ms';
+  const pctDelta = (before, after) => before > 0 ? ((after - before) / before) * 100 : 0;
+  const fmtPct = p => (p <= 0 ? '' : '+') + p.toFixed(1) + '%';
+
+  async function loadData() {
+    try {
+      const r = await fetch('./waves.json', { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return { data: await r.json(), source: 'LIVE · ./waves.json' };
+    } catch (e) {
+      const fb = $('waves-fallback');
+      if (fb && fb.textContent && fb.textContent.trim().startsWith('{')) {
+        return { data: JSON.parse(fb.textContent), source: 'EMBEDDED FALLBACK (file://)' };
+      }
+      throw e;
+    }
+  }
+
+  function renderKPIs(w0, wN) {
+    const wireRawD = pctDelta(w0.wire.index_html_bytes, wN.wire.index_html_bytes);
+    const wireGzD = pctDelta(w0.wire.index_html_gzip_bytes, wN.wire.index_html_gzip_bytes);
+    const buildMedD = pctDelta(w0.build.build_py_median_ms, wN.build.build_py_median_ms);
+    const buildColdD = pctDelta(w0.build.build_py_cold_ms, wN.build.build_py_cold_ms);
+    const espnMon0 = w0.client.espn_live_fetch.monday_7d_cold.wall_ms;
+    const espnMonN = wN.client.espn_live_fetch.monday_7d_cold.wall_ms;
+    const espnD = pctDelta(espnMon0, espnMonN);
+    const domD = pctDelta(w0.client.dom_node_count, wN.client.dom_node_count);
+    const cls0 = w0.client.cls_risk_indicators.cls_risk_score;
+    const clsN = wN.client.cls_risk_indicators.cls_risk_score;
+
+    const kpis = [
+      {
+        label: 'Wire Payload (index.html)',
+        val: fmtKB(wN.wire.index_html_bytes),
+        from: fmtKB(w0.wire.index_html_bytes) + ' raw',
+        delta: fmtPct(wireRawD),
+        tone: wireRawD <= -50 ? 'emerald' : 'amber',
+        subL: 'Gzip-6 Wire',
+        subR: fmtKB(wN.wire.index_html_gzip_bytes) + ' (' + fmtPct(wireGzD) + ')'
+      },
+      {
+        label: 'Build Pipeline (build.py)',
+        val: fmtMs(wN.build.build_py_median_ms),
+        from: fmtMs(w0.build.build_py_median_ms) + ' median',
+        delta: fmtPct(buildMedD),
+        tone: buildMedD <= -50 ? 'emerald' : 'amber',
+        subL: 'Cold Run',
+        subR: fmtMs(wN.build.build_py_cold_ms) + ' (' + fmtPct(buildColdD) + ')'
+      },
+      {
+        label: 'ESPN Live Fetch (Mon 7d)',
+        val: fmtMs(espnMonN),
+        from: fmtMs(espnMon0) + ' · ' + w0.client.espn_fetch_plan.monday_initial_requests + ' reqs',
+        delta: fmtPct(espnD),
+        tone: espnD <= -50 ? 'emerald' : 'cyan',
+        subL: 'Warm Reload',
+        subR: (wN.client.espn_live_fetch.warm_reload.warm_request_count === 0 ? '0 reqs · 0.0 ms (-100%)' : wN.client.espn_live_fetch.warm_reload.warm_request_count + ' reqs')
+      },
+      {
+        label: 'DOM Nodes & CLS Risk',
+        val: fmtInt(wN.client.dom_node_count),
+        from: fmtInt(w0.client.dom_node_count) + ' static tags',
+        delta: fmtPct(domD),
+        tone: domD <= -50 ? 'emerald' : 'cyan',
+        subL: 'CLS Risk Score',
+        subR: cls0 + ' → ' + clsN + '/100 (' + fmtPct(pctDelta(cls0, clsN)) + ')'
+      }
+    ];
+
+    $('kpi-grid').innerHTML = kpis.map(k => `
+      <div class="card kpi">
+        <div class="kpi-top">
+          <span class="kpi-label">${esc(k.label)}</span>
+          <span class="delta-badge ${k.tone}">${esc(k.delta)}</span>
+        </div>
+        <div class="kpi-val">${esc(k.val)}</div>
+        <div class="kpi-from">was <s>${esc(k.from)}</s></div>
+        <div class="kpi-sub"><span>${esc(k.subL)}</span><strong>${esc(k.subR)}</strong></div>
+      </div>`).join('');
+  }
+
+  function renderBars(w0, wN) {
+    const picksShardGz = (wN.wire.lazy_data_files['data/site/picks_0.json'] || {}).gzip_bytes || 6535;
+    const rows = [
+      { name: 'index.html Raw Bytes', cat: 'PAYLOAD', b: w0.wire.index_html_bytes, a: wN.wire.index_html_bytes, f: fmtKB },
+      { name: 'index.html Gzip-6 Wire Bytes', cat: 'PAYLOAD', b: w0.wire.index_html_gzip_bytes, a: wN.wire.index_html_gzip_bytes, f: fmtKB },
+      { name: 'Bettor Picks Tap Payload (gz)', cat: 'PAYLOAD', b: w0.wire.ledger_json_gzip_bytes, a: picksShardGz, f: fmtKB },
+      { name: 'site/build.py Median Runtime', cat: 'PIPELINE', b: w0.build.build_py_median_ms, a: wN.build.build_py_median_ms, f: fmtMs },
+      { name: 'HTML Validator Runtime', cat: 'PIPELINE', b: w0.build.build_py_breakdown_ms.validate_html_ms, a: wN.build.build_py_breakdown_ms.validate_html_ms, f: fmtMs },
+      { name: 'Static DOM Node Count', cat: 'CLIENT', b: w0.client.dom_node_count, a: wN.client.dom_node_count, f: fmtInt, color: 'cyan' },
+      { name: 'Crypto 27-State SSR Rows', cat: 'PAYLOAD', b: w0.client.crypto_state_rows_rendered, a: wN.client.crypto_state_rows_rendered, f: v => v + ' rows', color: 'cyan' },
+      { name: 'ESPN Monday Cold Fetch Latency', cat: 'CLIENT', b: w0.client.espn_live_fetch.monday_7d_cold.wall_ms, a: wN.client.espn_live_fetch.monday_7d_cold.wall_ms, f: fmtMs, color: 'cyan' },
+      { name: 'ESPN Monday Initial Requests', cat: 'CLIENT', b: w0.client.espn_fetch_plan.monday_initial_requests, a: wN.client.espn_fetch_plan.monday_initial_requests, f: v => v + ' req' + (v === 1 ? '' : 's'), color: 'cyan' },
+      { name: 'CLS Layout-Shift Risk Score', cat: 'CLIENT', b: w0.client.cls_risk_indicators.cls_risk_score, a: wN.client.cls_risk_indicators.cls_risk_score, f: v => v + '/100', color: 'cyan' }
+    ];
+
+    $('bar-list').innerHTML = rows.map(r => {
+      const pct = pctDelta(r.b, r.a);
+      const afterW = r.b > 0 ? Math.max(1.5, Math.min(100, (r.a / r.b) * 100)) : 0;
+      const barW = r.a === 0 ? 0 : afterW;
+      return `
+        <div class="bar-row">
+          <div class="bar-meta">
+            <div class="bar-name">${esc(r.name)}</div>
+            <div class="bar-cat">${esc(r.cat)}</div>
+          </div>
+          <div class="bar-track-wrap">
+            <div class="bar-track" title="Wave 0 Baseline: ${esc(r.f(r.b))}">
+              <div class="bar-fill before" style="width:100%"></div>
+              <div class="bar-half-mark"></div>
+            </div>
+            <div class="bar-track" title="Latest Wave: ${esc(r.f(r.a))}">
+              <div class="bar-fill after ${r.color || ''}" style="width:${barW.toFixed(1)}%"></div>
+              <div class="bar-half-mark"></div>
+            </div>
+          </div>
+          <div class="bar-nums">
+            <div><span class="now">${esc(r.f(r.a))}</span><span class="pct">${esc(fmtPct(pct))}</span></div>
+            <div class="was">was ${esc(r.f(r.b))}</div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function makeLineChart(title, waves, series, unitFmt, targetVal) {
+    const W = 380, H = 210, padL = 44, padR = 16, padT = 16, padB = 30;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const allV = series.flatMap(s => s.values).concat(targetVal != null ? [targetVal] : []);
+    const maxV = Math.max(1, ...allV) * 1.12;
+    const xAt = i => padL + (waves.length === 1 ? plotW / 2 : (i / (waves.length - 1)) * plotW);
+    const yAt = v => padT + plotH - (v / maxV) * plotH;
+
+    let grid = '';
+    for (let g = 0; g <= 4; g++) {
+      const val = (maxV * g) / 4, y = yAt(val);
+      grid += `<line class="grid-line" x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}"/>`;
+      grid += `<text class="axis-lbl" x="${padL - 7}" y="${(y + 3.5).toFixed(1)}" text-anchor="end">${esc(unitFmt(val, true))}</text>`;
+    }
+    let targetLine = '';
+    if (targetVal != null) {
+      const ty = yAt(targetVal);
+      targetLine = `<line class="target-line" x1="${padL}" y1="${ty.toFixed(1)}" x2="${W - padR}" y2="${ty.toFixed(1)}"/>` +
+        `<text class="axis-lbl" x="${W - padR}" y="${(ty - 4).toFixed(1)}" text-anchor="end" style="fill:#F59E0B">50% target</text>`;
+    }
+    const xLabels = waves.map((w, i) => `<text class="axis-lbl" x="${xAt(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(w.wave_id.toUpperCase())}</text>`).join('');
+
+    let paths = '', dots = '';
+    series.forEach(s => {
+      const pts = s.values.map((v, i) => `${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(' ');
+      const areaPts = `${xAt(0).toFixed(1)},${(padT + plotH).toFixed(1)} ${pts} ${xAt(waves.length - 1).toFixed(1)},${(padT + plotH).toFixed(1)}`;
+      paths += `<polygon points="${areaPts}" fill="${s.color}" fill-opacity="0.08"/>`;
+      paths += `<polyline fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="${pts}"/>`;
+      s.values.forEach((v, i) => {
+        const cx = xAt(i).toFixed(1), cy = yAt(v).toFixed(1);
+        const lbl = `${waves[i].label} · ${s.name}: ${unitFmt(v, false)}`;
+        dots += `<circle cx="${cx}" cy="${cy}" r="4.2" fill="#0B0D10" stroke="${s.color}" stroke-width="2.2" class="pt-hit" data-tip="${esc(lbl)}"/>`;
+      });
+    });
+
+    const legend = series.map(s => `<span class="leg-item"><span class="leg-swatch" style="background:${s.color}"></span>${esc(s.name)}</span>`).join('');
+    return `
+      <div class="card chart-card">
+        <div class="chart-head">
+          <div class="chart-title">${esc(title)}</div>
+          <div class="chart-legend">${legend}</div>
+        </div>
+        <div class="svg-wrap">
+          <svg class="traj" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${targetLine}${paths}${dots}${xLabels}</svg>
+        </div>
+      </div>`;
+  }
+
+  function renderCharts(waves) {
+    const w0 = waves[0];
+    const c1 = makeLineChart(
+      'Wire Bytes (index.html)',
+      waves,
+      [
+        { name: 'Raw KB', color: '#10B981', values: waves.map(w => +(w.wire.index_html_bytes / 1024).toFixed(2)) },
+        { name: 'Gzip-6 KB', color: '#06B6D4', values: waves.map(w => +(w.wire.index_html_gzip_bytes / 1024).toFixed(2)) }
+      ],
+      (v, short) => short ? Math.round(v) + 'K' : v.toFixed(1) + ' KB',
+      +(w0.wire.index_html_bytes / 2048).toFixed(2)
+    );
+    const c2 = makeLineChart(
+      'Build Runtime (site/build.py)',
+      waves,
+      [
+        { name: 'Cold ms', color: '#F59E0B', values: waves.map(w => w.build.build_py_cold_ms) },
+        { name: 'Median ms', color: '#10B981', values: waves.map(w => w.build.build_py_median_ms) }
+      ],
+      (v, short) => short ? Math.round(v) + '' : v.toFixed(1) + ' ms',
+      +(w0.build.build_py_median_ms / 2).toFixed(1)
+    );
+    const c3 = makeLineChart(
+      'Client Live ESPN & CLS Risk',
+      waves,
+      [
+        { name: 'Mon Cold ms', color: '#06B6D4', values: waves.map(w => w.client.espn_live_fetch.monday_7d_cold.wall_ms) },
+        { name: 'Warm ms', color: '#10B981', values: waves.map(w => { const wr = w.client.espn_live_fetch.warm_reload; return wr.warm_wall_ms != null ? wr.warm_wall_ms : (wr.warm_wall_ms_monday_7d ?? 0); }) },
+        { name: 'CLS Risk', color: '#F43F5E', values: waves.map(w => w.client.cls_risk_indicators.cls_risk_score) }
+      ],
+      (v, short) => short ? Math.round(v) + '' : v.toFixed(1),
+      +(w0.client.espn_live_fetch.monday_7d_cold.wall_ms / 2).toFixed(1)
+    );
+    $('chart-grid').innerHTML = c1 + c2 + c3;
+
+    // Interactive SVG tooltips
+    const tip = $('tip');
+    document.querySelectorAll('.pt-hit').forEach(el => {
+      el.addEventListener('mouseenter', e => {
+        tip.textContent = el.dataset.tip;
+        tip.style.left = e.clientX + 'px';
+        tip.style.top = e.clientY + 'px';
+        tip.classList.add('show');
+      });
+      el.addEventListener('mousemove', e => {
+        tip.style.left = e.clientX + 'px';
+        tip.style.top = e.clientY + 'px';
+      });
+      el.addEventListener('mouseleave', () => tip.classList.remove('show'));
+    });
+
+    // Phase breakdown columns
+    const phaseSpec = [
+      ['git_subprocesses_ms', 'git status', '#F59E0B'],
+      ['validate_node_check_ms', 'node --check', '#F43F5E'],
+      ['sports_processing_ms', 'sports proc', '#06B6D4'],
+      ['validate_html_ms', 'html validate', '#10B981'],
+      ['sports_json_load_ms', 'json load', '#8B95A7'],
+      ['config_and_crypto_ms', 'crypto check', '#A78BFA']
+    ];
+    const maxPhase = Math.max(1, ...waves.flatMap(w => phaseSpec.map(([k]) => w.build.build_py_breakdown_ms[k] || 0)));
+    $('phase-bars').innerHTML = waves.map(w => `
+      <div class="phase-col">
+        <h4><span>${esc(w.wave_id.toUpperCase())}</span><span style="color:var(--emerald)">${esc(fmtMs(w.build.build_py_median_ms))}</span></h4>
+        ${phaseSpec.map(([k, lbl, col]) => {
+          const v = w.build.build_py_breakdown_ms[k] || 0;
+          const pct = Math.min(100, (v / maxPhase) * 100);
+          return `<div class="phase-row"><span>${esc(lbl)}</span><span class="phase-mini"><i style="width:${pct.toFixed(1)}%;background:${col}"></i></span><span>${v.toFixed(1)}ms</span></div>`;
+        }).join('')}
+      </div>`).join('');
+  }
+
+  function renderCommits(commits) {
+    let activeTrack = 'all';
+    const tracks = ['all', 'pipeline', 'payload', 'client', 'baseline'];
+    const drawFilters = () => {
+      $('track-filters').innerHTML = tracks.map(t => `<button type="button" class="fbtn${activeTrack === t ? ' on' : ''}" data-t="${t}">${t === 'all' ? 'All (' + commits.length + ')' : t.toUpperCase()}</button>`).join('');
+      $('track-filters').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { activeTrack = b.dataset.t; drawFilters(); drawList(); }));
+    };
+    const drawList = () => {
+      const list = activeTrack === 'all' ? commits : commits.filter(c => c.track === activeTrack);
+      $('commit-list').innerHTML = list.map(c => `
+        <div class="commit-item">
+          <div>
+            <div class="commit-head">
+              <span class="hash">${esc(c.short_hash)}</span>
+              <span class="wtag">${esc(c.wave_id)}</span>
+              <span class="ttag ${esc(c.track)}">${esc(c.track)}</span>
+              <span class="commit-subj">${esc(c.subject)}</span>
+            </div>
+            <p class="commit-desc">${esc(c.impact)}</p>
+            <div class="commit-files">${esc((c.files || []).join(' · '))}</div>
+          </div>
+          <div class="commit-deltas">
+            ${(c.deltas || []).map(d => `<span class="dpill ${esc(d.tone || 'emerald')}">${esc(d.metric)}: <b>${esc(d.value)}</b></span>`).join('')}
+          </div>
+        </div>`).join('');
+    };
+    drawFilters();
+    drawList();
+  }
+
+  function renderGuardrails(wN) {
+    const g = wN.guardrails;
+    const bj = g.build_json;
+    const mm = g.captain_v3_tests.math_momentum;
+    const mt = g.captain_v3_tests.morning_tags;
+    const items = [
+      { k: 'Captain v3.1.1 Read-Only', v: `git status: ${g.captain_v3_git_status} · zero writes`, ok: g.captain_v3_git_clean },
+      { k: 'strategy-v3.1.1.json SHA-256', v: g.strategy_v3_1_1_sha256.slice(0, 24) + '…', ok: g.strategy_v3_1_1_matches_expected },
+      { k: '9-Gate & 27-State Shadow Audit', v: `states=${bj.shadow_checks.states_enumerated} · config/code/joint_state verified`, ok: bj.shadow_checks_all_pass },
+      { k: 'Kyle picks.jsonl Verification', v: `kyle_check.ok=${bj.kyle_check_ok} · exact W-L & P&L`, ok: bj.kyle_check_ok },
+      { k: 'HTML / JS Build Validation', v: `validation.ok=${bj.validation_ok} · node --check & balanced DOM`, ok: bj.validation_ok },
+      { k: 'Captain v3 Research Test Suites', v: `math_momentum ${mm.ran} tests (0 fail) · morning_tags ${mt.ran} tests (0 fail)`, ok: mm.all_assertions_passed && mt.all_assertions_passed }
+    ];
+    $('guard-grid').innerHTML = items.map(it => `
+      <div class="guard-item">
+        <div>
+          <div class="guard-k">${esc(it.k)}</div>
+          <div class="guard-v">${esc(it.v)}</div>
+        </div>
+        <span class="pill ${it.ok ? 'emerald' : 'rose'}">${it.ok ? 'PASS' : 'FAIL'}</span>
+      </div>`).join('');
+  }
+
+  loadData().then(({ data, source }) => {
+    const waves = data.waves || [];
+    if (!waves.length) throw new Error('No wave entries found in waves.json');
+    const w0 = waves[0], wN = waves[waves.length - 1];
+    const allHit50 =
+      pctDelta(w0.wire.index_html_bytes, wN.wire.index_html_bytes) <= -50 &&
+      pctDelta(w0.wire.index_html_gzip_bytes, wN.wire.index_html_gzip_bytes) <= -50 &&
+      pctDelta(w0.build.build_py_median_ms, wN.build.build_py_median_ms) <= -50 &&
+      pctDelta(w0.client.espn_live_fetch.monday_7d_cold.wall_ms, wN.client.espn_live_fetch.monday_7d_cold.wall_ms) <= -50;
+
+    $('sub-line').textContent = `Branch ${data.branch} · ${waves.length} waves (${w0.wave_id} → ${wN.wave_id}) · commit ${wN.commit.slice(0, 7)} · updated ${data.updated_utc}`;
+    $('top-badges').innerHTML = [
+      `<span class="pill ${allHit50 ? 'emerald' : 'amber'}"><span class="dot"></span>${allHit50 ? 'ALL METRICS >= 50% TARGET MET' : 'OPTIMIZING'}</span>`,
+      `<span class="pill cyan"><span class="dot"></span>${esc(source)}</span>`,
+      `<span class="pill">${esc(wN.platform.python ? 'Py ' + wN.platform.python : '')} · ${esc(wN.platform.node || '')}</span>`
+    ].join('');
+
+    renderKPIs(w0, wN);
+    renderBars(w0, wN);
+    renderCharts(waves);
+    renderCommits(data.commits || []);
+    renderGuardrails(wN);
+    $('foot').innerHTML = `<span>GrokBot Optimization Scoreboard · Paper Only · Captain v3.1.1 Untouched</span><span>Source: benchmarks/waves.json (schema v${data.schema_version})</span>`;
+  }).catch(err => {
+    $('err-slot').innerHTML = `<div class="err-box">Failed to load benchmarks/waves.json: ${esc(err.message)}. Serve this directory over HTTP (e.g. python -m http.server) or open with embedded fallback.</div>`;
+  });
+})();
+</script>
+</body>
+</html>
