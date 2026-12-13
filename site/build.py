@@ -5,7 +5,7 @@
     python3 site/build.py             # step 2: rebuild + validate index.html (refuses to write on failure)
 
 Reads only: the newest official record in captain-v3/research/math_momentum/records/, data/crypto/, data/sports/,
-and (to verify Kyle's record) /workspace/sports-picks/picks.jsonl. Writes only: index.html, data/site/build.json.
+and (to verify Kyle's record) /workspace/sports-picks/picks.jsonl. Writes only: index.html, data/site/*.
 Never writes under captain-v3/. Stdlib only, no network."""
 import datetime as dt, hashlib, heapq, html, json, math, os, re, subprocess, sys
 
@@ -184,21 +184,44 @@ def cls(x):
 
 
 def table(head, rows, klass=""):
-    """rows: list of cell lists, or (raw_tr_attrs, cells) tuples."""
-    cols = [c for _, c in head]
-    h = "".join(f'<th class="{c}">{t}</th>' for t, c in head)
+    """rows: list of cell lists, or (raw_tr_attrs, cells) tuples.
+    Head items: (label, css_class) or (label, css_class, title_attr).
+    Cells: string or (extra_td_class, html_str) tuple."""
+    cols = []
+    th_parts = []
+    for item in head:
+        t, c = item[0], item[1]
+        ttl = f' title="{item[2]}"' if len(item) > 2 and item[2] else ""
+        cols.append(c)
+        th_parts.append(f'<th{f" class=\"{c}\"" if c else ""}{ttl}>{t}</th>')
     parts = []
     for r in rows:
         if isinstance(r, tuple):
             attrs, cells = r
         else:
             attrs, cells = "", r
-        parts.append(f"<tr{attrs}>" + "".join(f'<td class="{cols[i]}">{v}</td>' for i, v in enumerate(cells)) + "</tr>")
-    return f'<div class="tw"><table class="{klass}"><thead><tr>{h}</tr></thead><tbody>{"".join(parts)}</tbody></table></div>'
+        tds = []
+        for i, v in enumerate(cells):
+            c = cols[i]
+            if isinstance(v, tuple):
+                ec, val = v
+                fc = f"{c} {ec}".strip() if ec else c
+            else:
+                fc, val = c, v
+            tds.append(f'<td{f" class=\"{fc}\"" if fc else ""}>{val}</td>')
+        parts.append(f"<tr{attrs}>{''.join(tds)}</tr>")
+    kattr = f' class="{klass}"' if klass else ""
+    return f'<div class="tw"><table{kattr}><thead><tr>{"".join(th_parts)}</tr></thead><tbody>{"".join(parts)}</tbody></table></div>'
 
 
 def chip(text, kind):
     return f'<span class="chip {kind}">{esc(text)}</span>'
+
+
+def _strip_x(u):
+    if not u:
+        return ""
+    return u[14:] if u.startswith("https://x.com/") else u
 
 
 # ======================= crypto shadow block =======================
@@ -242,7 +265,7 @@ def crypto(cfg, cfg_bytes=None):
               "states_enumerated": len(r["joint_state"]["all_states"]),
               "shadow_only": r.get("shadow_only") is True and r.get("affects_official_v3") is False}
     mk = list(r["assets"])
-    # recompute the one-leg state mu from the per-asset record (independent consistency check)
+    # recompute the one-leg state mu from the per-asset record (independent consistency check across all 27 states)
     ok = True
     max_open = cfg["risk"]["max_open_positions"]
     all_states = r["joint_state"]["all_states"]
@@ -277,12 +300,11 @@ def crypto(cfg, cfg_bytes=None):
             spread = c["open_price_impact"] + c["close_price_impact_est"] + c["collateral_conversion"]
             other = c["network_open"] + c["network_close_est"] + c["borrow_hold"] + (c["total_stressed"] - c["total_base"])
             evrows.append([f"{m} {sl}", money(gross, 3), money(-fees, 3), money(-spread, 3), money(-c["modeled_slippage"], 3), money(-other, 3),
-                           f'<span class="{cls(net)}">{money(net, 3)}</span>', money(lcb - net, 3), f'<b class="{cls(lcb)}">{money(lcb, 3)}</b>',
+                           (cls(net), money(net, 3)), money(lcb - net, 3), f'<b class="{cls(lcb)}">{money(lcb, 3)}</b>',
                            a["quote_" + sl]["status"]])
         s = a["session_close"]
         scrows.append([m, pct(s["p_up"]), pct(s["p_range"]), pct(s["p_down"]), "/".join(x.title() for x in s["conformal_set"]), et(s["target_end_ts"], "%a %-I:%M %p ET")])
     order = cfg["gates_order"]
-    gate_help_esc = {k: esc(GATE_HELP[k]) for k in order}
     grows = []
     for g in r["gates_by_alternative"]:
         cells = []
@@ -290,25 +312,37 @@ def crypto(cfg, cfg_bytes=None):
         first_k = gf[0] if gf else None
         for k in order:
             passed = gg[k]
-            first = first_k == k
-            cells.append(f'<span class="{"ok" if passed else "no"}{" first" if first else ""}" title="{gate_help_esc[k]}">{"✓" if passed else "✗"}</span>')
+            if first_k == k:
+                cells.append('<span class="no first">✗</span>')
+            else:
+                cells.append(("ok", "✓") if passed else ("no", "✗"))
         grows.append([f'{g["market"]} {g["side"].lower()}', money(g["ev_lcb"], 3), f'{money(g["switch"]["required"], 3)[1:]}'] + cells +
                      [f'{len(order) - len(gf)}/{len(order)}'])
     lab = lambda st: " ".join(f'{m}{"▲" if s > 0 else "▼" if s < 0 else "·"}' for m, s in zip(mk, st))
-    srows = [((' class="flat"' if not any(s["state"]) else ""), [i + 1, lab(s["state"]), f'{s["J"] * 1e4:+.1f}', f'{s["mu"] * 1e4:+.1f}', f'{math.sqrt(s["var"]) * 1e4:.1f}',
-              f'{s["tail_es95"] * 1e4:.1f}', "yes" if s["feasible"] else "no (over 1 position)"]) for i, s in enumerate(all_states)]
-    feas = sum(1 for s in all_states if s["feasible"])
+    feas_rows, infeas_rows = [], []
+    for i, s in enumerate(all_states):
+        st_lbl = lab(s["state"])
+        j_s, mu_s, sig_s, es_s = f'{s["J"] * 1e4:+.1f}', f'{s["mu"] * 1e4:+.1f}', f'{math.sqrt(s["var"]) * 1e4:.1f}', f'{s["tail_es95"] * 1e4:.1f}'
+        if s["feasible"]:
+            feas_rows.append(((' class="flat"' if not any(s["state"]) else ""), [i + 1, st_lbl, j_s, mu_s, sig_s, es_s, "yes"]))
+        else:
+            infeas_rows.append([i + 1, st_lbl, j_s, mu_s, sig_s, es_s])
+    feas = len(feas_rows)
     best_non_flat = next(s for s in all_states if any(s["state"]) and s["feasible"])
     js = r["joint_state"]
     best = max(((m, sd, r["assets"][m]["ev_" + sd + "_lcb"]) for m in mk for sd in ("long", "short")), key=lambda x: x[2])
     return {"record": r, "rel": rel, "sha": sha(raw_b), "checks": checks, "band": band, "asset_rows": rows, "ev_rows": evrows, "sc_rows": scrows,
-            "gate_rows": grows, "state_rows": srows, "feasible": feas, "best_non_flat": (lab(best_non_flat["state"]), best_non_flat["J"]),
+            "gate_rows": grows, "state_rows_feas": feas_rows, "state_rows_infeas": infeas_rows, "feasible": feas,
+            "best_non_flat": (lab(best_non_flat["state"]), best_non_flat["J"]),
             "best_lcb": best, "stress": js["stressed_toward_one"], "mean_corr": js["mean_corr"]}
 
 
 # ======================= sports =======================
 VERDICT = {"follow": ("FOLLOW", "good"), "fade": ("FADE", "bad"), "neutral": ("NEUTRAL", "neutral"), "small": ("small sample", "warn")}
 TIER_RANK = {"30+": 0, "10-29": 1, "<10": 2}
+_KIND_CODE = {"x": 0, "kyle": 1, "kyle_seed": 2, "sc": 3}
+_V_CODE = {"follow": 0, "fade": 1, "neutral": 2, "small": 3}
+_COMPACT_KEYS = ("g", "w", "l", "p", "wp", "roi", "clv", "aw", "al", "fw", "fl", "froi", "v", "sp", "last")
 
 
 def tier(g):
@@ -327,7 +361,6 @@ def _make_pick_ts_parser(as_of):
         d = cache.get(s)
         if d is not None:
             return d
-        # Expected format: "Oct 11 3:39am" or "Dec 13 12:05pm"
         sp1 = s.find(" ")
         sp2 = s.find(" ", sp1 + 1)
         col = s.find(":", sp2 + 1)
@@ -374,7 +407,6 @@ def verify_kyle(led):
             raw = f.read()
         picks, settle, repl = {}, {}, set()
         if "\\u" not in raw:
-            # Fast exact 2-pass scan: only parse lines referencing "kyle" or Kyle's pick_ids
             kyle_pids = set()
             pos = 0
             n = len(raw)
@@ -439,15 +471,12 @@ def verify_kyle(led):
         ok = bool(kyle_row) and (w, l) == (kyle_row["w"], kyle_row["l"]) and abs(pnl - (kyle_row["pnl"] or 0)) < 0.005
         return {"ok": ok, "picks_jsonl": {"picks": len(own), "w": w, "l": l, "pnl": pnl}, "page": shown}
 
-    # Off-box checkout fallback: independently recount Kyle's rows from ledger P and cross-verify
-    # against both export_box_data's picks.jsonl kyle_check summary and the rendered ledger F row.
     kc = (led.get("kyle_check") or {}).get("own")
     if kc and kyle_idx is not None:
-        w = l = n_own = 0
+        w = l = 0
         pnl = 0.0
         for p in led["P"]:
             if p[0] == kyle_idx:
-                n_own += 1
                 if p[5] == "W":
                     w += 1
                 elif p[5] == "L":
@@ -493,7 +522,7 @@ def sports(input_hashes=None):
     for i, f in enumerate(F_list):
         o_raw = f[3]
         g_cnt = o_raw[IG]
-        b = {"i": i, "name": f[0], "kind": f[1], "x": f[2] or None, "o_raw": o_raw, "sp_raw": f[4], "o": None, "sports": None}
+        b = {"i": i, "name": f[0], "kind": f[1], "x": f[2] or None, "o_raw": o_raw, "sp_raw": f[4]}
         bettors.append(b)
         idx[f[0]] = b
         if f[1] == "kyle" and kb is None:
@@ -527,10 +556,9 @@ def sports(input_hashes=None):
                 tr.append(dict(t, v="small", g=0))
         games.append(dict(g, tracked=tr))
 
-    # Single pass over led["P"] for pending picks, graded count, and top-15 completed picks
     pend = []
     done_count = 0
-    done_heap = []  # min-heap of size 15 storing (ts, name, -seq, record)
+    done_heap = []
     for seq, p in enumerate(led["P"]):
         res = p[5]
         if res == "":
@@ -554,16 +582,14 @@ def sports(input_hashes=None):
     done_heap.sort(key=lambda x: x[0], reverse=True)
     done_top15 = [item[1] for item in done_heap]
 
-    sched, smeta = [], {}
+    sched_count, smeta = 0, {}
     for line in sched_b.decode("utf-8").split("\n"):
         if line.startswith("#"):
             for k, v in _KV_RE.findall(line):
                 smeta[k] = v
         elif line:
-            c = line.split("|")
-            sched.append({"lg": c[0], "id": c[1], "t": c[2], "a": c[3], "h": c[4], "aa": c[5], "ha": c[6], "line": c[7], "ou": c[8], "mla": c[9], "mlh": c[10]})
+            sched_count += 1
 
-    # Single-pass sport bucketing for sport leaderboards
     by_sport = {}
     for b in ranked:
         sp_raw = b["sp_raw"]
@@ -578,10 +604,87 @@ def sports(input_hashes=None):
                     by_sport.setdefault(s, []).append((b, o_raw))
 
     return {"led": led, "up": up, "bettors": bettors, "ranked": ranked, "games": games, "pending": pend, "done_top15": done_top15,
-            "done_count": done_count, "sched": sched, "sched_meta": smeta, "kyle": verify_kyle(led), "kb": kb, "sb": sb,
+            "done_count": done_count, "sched_count": sched_count, "sched_meta": smeta, "kyle": verify_kyle(led), "kb": kb, "sb": sb,
             "by_sport": by_sport, "k_pos": k_pos, "sort_key_raw": _sort_key_raw,
             "counts": {"forecasters": len(F_list), "with_graded": len(ranked), "picks": len(led["P"]), "graded": done_count, "games": len(G),
                        "follow": vc["follow"], "fade": vc["fade"], "neutral": vc["neutral"], "small": vc["small"]}}
+
+
+def _write_lazy_shards(S, C, input_hashes):
+    """Write derived lazy JSON artifacts under data/site/ (skipped when input hashes are unchanged)."""
+    out_dir = os.path.join(ROOT, "data", "site")
+    os.makedirs(out_dir, exist_ok=True)
+    sig = {"v": 1, "ledger": input_hashes["data/sports/ledger.json"], "upcoming": input_hashes["data/sports/upcoming.json"], "crypto": C["sha"]}
+    sig_path = os.path.join(out_dir, "shards_manifest.json")
+    if os.path.exists(sig_path):
+        try:
+            if json.loads(rdb("data/site/shards_manifest.json")) == sig and os.path.exists(os.path.join(out_dir, "picks_15.json")):
+                return
+        except Exception:
+            pass
+
+    k_pos = S["k_pos"]
+    c_idx = [k_pos[k] for k in _COMPACT_KEYS]
+    iv_pos = 12  # index of "v" in _COMPACT_KEYS
+
+    def pack_o(raw):
+        arr = [raw[i] for i in c_idx]
+        arr[iv_pos] = _V_CODE.get(arr[iv_pos], 3)
+        return arr
+
+    # 1. Infeasible 20 states of the 27-state crypto matrix
+    with open(os.path.join(out_dir, "crypto_states_infeasible.json"), "wb") as f:
+        f.write(json.dumps({"run_id": C["record"]["run_id"], "rows": C["state_rows_infeas"]}, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+
+    # 2. Lazy below-the-fold sports/session-close tables (sc, pend, done, top-8 sport boards)
+    sort_key_raw = S["sort_key_raw"]
+    sb_out = {}
+    for s in sorted(S["by_sport"]):
+        entries = S["by_sport"][s]
+        top8 = heapq.nsmallest(8, enumerate(entries), key=lambda pair: (*sort_key_raw(pair[1][1]), pair[0]))
+        sb_out[s] = [[b["name"], b["kind"], _strip_x(b["x"]), pack_o(row)] for _, (b, row) in top8]
+    pend_sorted = sorted(S["pending"], key=lambda p: (p["game"], p["side"]))
+    pend_compact = [[p["name"], _strip_x(p["x"]), p["game"], p["sport"], p["side"], p["price"], p["made"], p["v"], p["g"]] for p in pend_sorted]
+    done_compact = [[fmt_dt(d[0], "%b %-d"), d[1], d[2], d[3], d[4], d[5], d[6], d[7], _strip_x(d[8])] for d in S["done_top15"]]
+    with open(os.path.join(out_dir, "sports_lazy.json"), "wb") as f:
+        f.write(json.dumps({"sc": C["sc_rows"], "pend": pend_compact, "done": done_compact, "sb": sb_out}, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+
+    # 3. Compact bettors index (all 1,205) + verdicted-only index (44 FOLLOW/FADE/NEUTRAL)
+    b_all, b_verd = [], []
+    iv_raw = k_pos["v"]
+    for b in S["ranked"]:
+        sp_c = {s: pack_o(v) for s, v in b["sp_raw"].items()} if b["sp_raw"] else 0
+        row = [b["i"], b["name"], _KIND_CODE.get(b["kind"], 0), _strip_x(b["x"]), pack_o(b["o_raw"]), sp_c]
+        b_all.append(row)
+        if b["o_raw"][iv_raw] != "small":
+            b_verd.append(row)
+    with open(os.path.join(out_dir, "bettors_index.json"), "wb") as f:
+        f.write(json.dumps({"B": b_all}, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+    with open(os.path.join(out_dir, "bettors_verdicted.json"), "wb") as f:
+        f.write(json.dumps({"B": b_verd}, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+
+    # 4. 16 pick shards partitioned by bettor_idx & 15
+    G = S["led"]["G"]
+    shard_p = [{} for _ in range(16)]
+    shard_g_map = [{} for _ in range(16)]
+    shard_g_list = [[] for _ in range(16)]
+    for p in S["led"]["P"]:
+        bi = p[0]
+        sh = bi & 15
+        g_orig = p[1]
+        gm = shard_g_map[sh]
+        g_loc = gm.get(g_orig)
+        if g_loc is None:
+            g_loc = len(shard_g_list[sh])
+            gm[g_orig] = g_loc
+            shard_g_list[sh].append(G[g_orig])
+        shard_p[sh].setdefault(str(bi), []).append([g_loc, p[2], p[3], p[4], p[5], p[6], _strip_x(p[7]), p[8]])
+    for sh in range(16):
+        with open(os.path.join(out_dir, f"picks_{sh}.json"), "wb") as f:
+            f.write(json.dumps({"G": shard_g_list[sh], "P": shard_p[sh]}, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+
+    with open(sig_path, "wb") as f:
+        f.write(json.dumps(sig, separators=(",", ":")).encode("utf-8"))
 
 
 def board_call(g, now):
@@ -600,8 +703,8 @@ def age_span(ts, max_min, now, prefix=""):
     """Age text rendered at build time; the browser refreshes it on every view."""
     m = (now - parse_z(ts)).total_seconds() / 60
     txt = "just now" if m < 1 else f"{round(m)} min old" if m < 90 else f"{m / 60:.1f} h old" if m < 2880 else f"{round(m / 1440)} days old"
-    return (f'<span data-age="{esc(ts)}" data-max="{max_min}" data-prefix="{esc(prefix)}">{esc(prefix)}{txt} '
-            f'{chip("fresh" if m <= max_min else "stale", "good" if m <= max_min else "bad")}</span>')
+    pa = f' data-prefix="{esc(prefix)}"' if prefix else ""
+    return f'<span data-age="{esc(ts)}" data-max="{max_min}"{pa}>{esc(prefix)}{txt} {chip("fresh" if m <= max_min else "stale", "good" if m <= max_min else "bad")}</span>'
 
 
 def vchip(v, g=None):
@@ -611,7 +714,7 @@ def vchip(v, g=None):
 
 def name_cell(b):
     if b["x"]:
-        return f'<a href="{esc(b["x"])}" target="_blank" rel="noopener">{esc(b["name"])}</a>'
+        return f'<a href="{esc(b["x"])}" target="_blank">{esc(b["name"])}</a>'
     tag = {"kyle": "you", "kyle_seed": "seeded", "sc": "agent"}.get(b["kind"], "")
     return esc(b["name"]) + (f' <span class="tag">{tag}</span>' if tag else "")
 
@@ -628,7 +731,7 @@ def bettor_row(b, K, raw_o=None, rank=None):
     o = _row_dict(K, raw_o if raw_o is not None else b["o_raw"])
     froi = o["froi"]
     return [rank or b["rank"], name_cell(b), o["g"], f'{o["w"]}-{o["l"]}' + (f'-{o["p"]}' if o["p"] else ""), pct(o["wp"]),
-            f'<span class="{cls(o["roi"])}">{pct(o["roi"])}</span>', "–" if o["clv"] is None else f'<span class="{cls(o["clv"])}">{o["clv"]:+.2f}¢</span>',
+            (cls(o["roi"]), pct(o["roi"])), "–" if o["clv"] is None else (cls(o["clv"]), f'{o["clv"]:+.2f}¢'),
             wl(o["aw"], o["al"]), f'{o["fw"]}-{o["fl"]} <span class="{cls(froi)}">{pct(froi)}</span>' if froi is not None else "–",
             vchip(o["v"]), " ".join(x.upper() for x in o["sp"]), (o["last"] or "")[5:]]
 
@@ -647,6 +750,11 @@ def v3_changes():
     return out
 
 
+def _clean_box_html(h):
+    """Strip redundant empty class attrs and duplicate n n classes in SSR track-record fragment."""
+    return h.replace(' class=""', "").replace(' class="n n"', ' class="n"')
+
+
 def main():
     git_proc = _start_git_info()
     now = dt.datetime.now(UTC)
@@ -659,6 +767,7 @@ def main():
     input_hashes["data/crypto/box_summary.json"] = sha(box_b)
     box = json.loads(box_b)
     S = sports(input_hashes)
+    _write_lazy_shards(S, C, input_hashes)
     up = S["up"]
     v3_hash = sha(rdb("captain-v3/config/strategy-v3.1.1.json"))
     commit, v3_dirty = _finish_git_info(git_proc)
@@ -715,9 +824,11 @@ def main():
     ]
     fresh_html = table([("Source", ""), ("Record", ""), ("As of", "n hide-s"), ("Status", "n")], fres, "fresh")
 
-    # ---- crypto section ----
+    # ---- crypto section (7 feasible states SSR + 20 infeasible states collapsed/lazy; deduplicated 9-gate tooltips) ----
     ck = C["checks"]
     th = r["thresholds"]; cf = r["conformal"]
+    gate_head = [("Alternative", ""), ("Cautious EV", "n"), ("Hysteresis need", "n hide-s")] + [(GATE_TXT[k], "c", esc(GATE_HELP[k])) for k in cfg["gates_order"]] + [("Passed", "n")]
+    n_infeas = len(C["state_rows_infeas"])
     crypto_html = (
         f'<p class="why"><b>{esc(r["action"])}</b> — {esc(r["decisive_gate_explanation"])} At most one paper action is ever allowed.</p>'
         + table([("Asset", ""), ("Direction (most likely)", ""), ("P up", "n"), ("P range", "n"), ("P down", "n"), ("Confidence (margin)", ""), ("Horizon", "n")], C["asset_rows"])
@@ -726,15 +837,15 @@ def main():
                  ("Uncertainty", "n"), ("Cautious EV", "n"), ("Quote", "n hide-s")], C["ev_rows"])
         + '<p class="muted">Net EV = gross − stressed costs from the read-only Jupiter quote. Cautious EV = net − 1.645 × standard error. WAIT = $0.00 and wins unless a cautious EV is above zero.</p>'
         + f'<details><summary>Gate audit: {sum(1 for g in r["gates_by_alternative"] if not g["failed"])} of {len(r["gates_by_alternative"])} long/short alternatives passed all {len(cfg["gates_order"])} gates</summary>'
-        + table([("Alternative", ""), ("Cautious EV", "n"), ("Hysteresis need", "n hide-s")] + [(GATE_TXT[k], "c") for k in cfg["gates_order"]] + [("Passed", "n")], C["gate_rows"], "gates")
+        + table(gate_head, C["gate_rows"], "gates")
         + f'<p class="muted">✗ outlined = the first gate that stopped it. Thresholds this block: margin ≥ {th["theta_M"]:.2f}, disagreement ≤ {th["theta_D"]:.4f}, '
-          f'conformal coverage {pct(cf["rolling_coverage"], 1)} (target {pct(1 - cf["alpha"])}; action permission {"on" if cf["action_permission"] else "off"}). Hover a mark for the rule.</p></details>'
+          f'conformal coverage {pct(cf["rolling_coverage"], 1)} (target {pct(1 - cf["alpha"])}; action permission {"on" if cf["action_permission"] else "off"}). Hover a column header for the rule.</p></details>'
         + f'<details><summary>All 27 long / neutral / short states ({C["feasible"]} feasible under the one-position limit; best is flat at 0.0, best non-flat {C["best_non_flat"][0]} at {C["best_non_flat"][1] * 1e4:+.1f} bp)</summary>'
-        + table([("#", "n"), ("State", ""), ("J (bp)", "n"), ("Net μ (bp)", "n"), ("σ (bp)", "n"), ("ES95 (bp)", "n"), ("Feasible", "")], C["state_rows"], "states")
+        + table([("#", "n"), ("State", ""), ("J (bp)", "n"), ("Net μ (bp)", "n"), ("σ (bp)", "n"), ("ES95 (bp)", "n"), ("Feasible", "")], C["state_rows_feas"], "states")
+        + f'<details data-inf="1"><summary>Show {n_infeas} infeasible states (over 1 position)</summary><div class="inf-body"><p class="muted">Opens on click.</p></div></details>'
         + f'<p class="muted">J = cautious net return − 10·variance − 0.5·ES95, in basis points of notional. ▲ long, ▼ short, · neutral. Mean correlation {C["mean_corr"]:.2f}; '
           f'{"correlations stressed halfway to 1 (high volatility)" if C["stress"] else "no correlation stress"}; shrinkage 0.3.</p></details>'
-        + "<details><summary>Session-close forecast (reported only, never drives the action)</summary>"
-        + table([("Asset", ""), ("P up >+0.5%", "n"), ("P range", "n"), ("P down", "n"), ("Conformal set", ""), ("Target", "n")], C["sc_rows"]) + "</details>")
+        + '<details data-lazy="sc"><summary>Session-close forecast (reported only, never drives the action)</summary><div class="lz-body"><p class="muted">Opens on click.</p></div></details>')
     oph = (box["open_positions_html"] or "–")
     v3note = "<b>Captain v3.1.1:</b> frozen and separate; this page reads it and never writes to it."
     if _OPEN_BLOCK_RE.search(oph):
@@ -747,7 +858,7 @@ def main():
                     f'knowledge <code>{r["knowledge_ts"]}</code> · config <code>{r["config_hash"][:12]}</code> {"✓" if ck["config_hash_matches_repo"] else "✗"} · '
                     f'code <code>{r["code_hash"][:12]}</code> {"✓" if ck["code_hash_matches_repo"] else "✗"} · record sha256 <code>{C["sha"][:12]}</code></p>')
 
-    # ---- sports: upcoming games ----
+    # ---- sports: upcoming games (compact dynamic buttons, zero duplicated mailto blobs) ----
     price_ts = up["prices_as_of_utc"]
     urows = []
     for g in S["games"]:
@@ -768,7 +879,7 @@ def main():
             who = by_side.get(s["team"])
             if who:
                 side_picks.append(f'<b>{esc(s["team"])}</b>: ' + ", ".join(
-                    (f'<a href="{esc(t["post"])}" target="_blank" rel="noopener">{esc(t["name"])}</a>' if t["post"] and t["post"].startswith("https://x.com/") else esc(t["name"]))
+                    (f'<a href="{esc(t["post"])}" target="_blank">{esc(t["name"])}</a>' if t["post"] and t["post"].startswith("https://x.com/") else esc(t["name"]))
                     + (" " + vchip(t["v"]) if t["v"] != "small" else "") for t in who))
         if has_small:
             side_picks.append(f'<span class="muted">no chip = under {VERDICT_MIN} graded picks, no verdict</span>')
@@ -789,22 +900,16 @@ def main():
             call, why = (chip("STARTED", "neutral") if c["started"] else chip("WAIT", "neutral")), "no board call for this game"
         call = f'<span data-verdict>{call}</span><br><span class="muted">{why}</span>'
         gid_esc = esc(g["id"])
-        links = "".join(f'<a class="pick" data-g="{gid_esc}" data-k="{esc(s["link"]["k"])}" data-r="{esc(s["link"]["r"])}" data-m="{esc(s["link"]["m"])}" href="{esc(s["link"]["href"])}">{esc(s["team"])}</a>'
-                        for s in g["sides"])
-        u = g["unsure"]
-        links += f'<a class="pick unsure" data-g="{gid_esc}" data-k="u" data-r="{esc(u["r"])}" data-m="{esc(u["m"])}" href="{esc(u["href"])}">Unsure</a>'
+        btns = "".join(f'<button type="button" class="pick" data-k="{i}">{esc(s["team"])}</button>' for i, s in enumerate(g["sides"]))
+        btns += '<button type="button" class="pick unsure" data-k="u">Unsure</button>'
         urows.append((f' data-game="{gid_esc}"', [
             f'<b>{matchup}</b> <span class="tag">{g["sport"].upper()}</span><br><span class="muted">{et(g["start_utc"], "%a %-I:%M %p ET")} · Moneyline</span>',
             f'{price}<br><span class="muted">Polymarket · {et(g["price_as_of"], "%-I:%M %p")}</span>',
-            '<span data-live><span class="muted">loads in browser</span></span>',
+            '<span data-live><span class="muted">Live line…<br>DraftKings · ESPN</span></span>',
             "<br>".join(side_picks) if side_picks else '<span class="muted">no tracked picks</span>',
-            call, f'<span class="calls">{links}</span>']))
+            call, f'<span class="calls">{btns}</span>']))
     up_head = [("Game · start", ""), ("Price (Polymarket, DK no-vig)", "n"), ("Live line (DraftKings)", "n hide-s"), ("Tracked picks · verdict", ""), ("Board call", ""), ("Your paper call", "")]
     up_html = table(up_head, urows, "up") if urows else '<p class="muted">No upcoming games on the board.</p>'
-    pend_rows = [[f'<a href="{esc(p["x"])}" target="_blank" rel="noopener">{esc(p["name"])}</a>' if p["x"] else esc(p["name"]), esc(p["game"]) + f' <span class="tag">{p["sport"].upper()}</span>',
-                  f'<b>{esc(p["side"])}</b>', f'{p["price"]}¢', p["made"], vchip(p["v"], p["g"])] for p in sorted(S["pending"], key=lambda p: (p["game"], p["side"]))]
-    done_rows = [[fmt_dt(d[0], "%b %-d"), f'<a href="{esc(d[8])}" target="_blank" rel="noopener">{esc(d[1])}</a>' if d[8] else esc(d[1]), esc(d[2]) + f' <span class="tag">{d[3].upper()}</span>',
-                  esc(d[4]), f"{d[5]}¢", f'<span class="{"pos" if d[6] == "W" else "neg" if d[6] == "L" else ""}">{d[6]}</span>', f'<span class="{cls(d[7])}">{money(d[7])}</span>'] for d in S["done_top15"]]
     cnt = S["counts"]
 
     # ---- Kyle's record (own logged picks; seeded locks shown separately) ----
@@ -823,63 +928,78 @@ def main():
         kyle_html = '<p class="muted">No picks logged for Kyle.</p>'
 
     IG = S["k_pos"]["g"]
-    sort_key_raw = S["sort_key_raw"]
-
-    def sport_board(s):
-        entries = S["by_sport"].get(s, [])
-        top8 = heapq.nsmallest(8, enumerate(entries), key=lambda pair: (*sort_key_raw(pair[1][1]), pair[0]))
-        rows = [bettor_row(b, K, row, k + 1) for k, (_, (b, row)) in enumerate(top8)]
-        ne = sum(1 for _, row in entries if row[IG] >= TRUSTED_MIN)
-        return f'<details><summary>{s.upper()} leaderboard: {len(entries)} bettors, {ne} with {TRUSTED_MIN}+ graded</summary>' + table(BET_HEAD, rows) + "</details>"
-
     sports_sorted = sorted(S["by_sport"])
-    data = {"built": now_z, "price_ts": price_ts, "sched_ts": S["sched_meta"]["fetched_utc"],
-            "cfg": {"max_age": PRICE_MAX_AGE_MIN, "agree": PRICE_AGREE_CENTS, "verdict_min": VERDICT_MIN, "trusted_min": TRUSTED_MIN, "hurdle": up["hurdle_cents"]},
-            "games": [{"id": g["id"], "sport": g["sport"], "start": g["start_utc"],
-                       "bet": ({"side": g["board"]["bet_side"], "price": g["board"]["bet_price"], "edge": g["board"]["edge_cents"], "ts": g["board"]["price_as_of"]}
-                               if g.get("board") and g["board"]["action"] == "BET" else None),
-                       "sides": [{"team": s["team"], "pm": s["pm"], "dk": s["dk"]} for s in g["sides"]]} for g in S["games"]],
-            "sched": S["sched"], "sports": sports_sorted}
+    sport_boards_html = "".join(
+        f'<details data-sb="{s}"><summary>{s.upper()} leaderboard: {len(S["by_sport"][s])} bettors, '
+        f'{sum(1 for _, row in S["by_sport"][s] if row[IG] >= TRUSTED_MIN)} with {TRUSTED_MIN}+ graded</summary><div class="sb-body"><p class="muted">Opens on click.</p></div></details>'
+        for s in sports_sorted
+    )
 
-    track = "".join(f'<details{" open" if s["n"] == 2 else ""}><summary>{esc(s["title"])}</summary>{s["html"]}</details>' for s in box["sections"])
+    # Compact #gb-data without embedded schedule snapshot (fetched lazily from schedule_snapshot.psv on ESPN failure)
+    default_pa = S["games"][0]["price_as_of"] if S["games"] else price_ts
+    compact_games = []
+    for g in S["games"]:
+        s0, s1 = g["sides"][0], g["sides"][1]
+        b = g.get("board")
+        bet_t = [b["bet_side"], b["bet_price"], b["edge_cents"], 0 if b["price_as_of"] == default_pa else b["price_as_of"]] if (b and b["action"] == "BET") else 0
+        row = [g["id"], g["sport"], g["start_utc"], [s0["team"], s0["code"], s0["pm"], s1["team"], s1["code"], s1["pm"]]]
+        if bet_t or g["price_as_of"] != default_pa:
+            row.append(bet_t)
+            if g["price_as_of"] != default_pa:
+                row.append(g["price_as_of"])
+        compact_games.append(row)
+    data = {"st": S["sched_meta"]["fetched_utc"], "pa": default_pa,
+            "c": [PRICE_MAX_AGE_MIN, PRICE_AGREE_CENTS, VERDICT_MIN, TRUSTED_MIN, up["hurdle_cents"]],
+            "g": compact_games}
+
+    track = "".join(
+        f'<details open><summary>{esc(s["title"])}</summary>{_clean_box_html(s["html"])}</details>' if s["n"] == 2
+        else f'<details data-track="{s["n"]}"><summary>{esc(s["title"])}</summary><div class="tr-body"><p class="muted">Opens on click.</p></div></details>'
+        for s in box["sections"]
+    )
     css, js = rd("site/style.css"), rd("site/app.js")
     data_json = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     cr = up.get("consensus_record") or {}
-    page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="generator" content="grokbot-site-builder 1.1"><meta name="robots" content="noindex">
-<title>GrokBot decisions</title><style>{css}</style></head><body><main>
-<header><h1>GrokBot <span class="paper">PAPER ONLY · no real trades or bets</span></h1>
-<nav><a href="#now">Now</a><a href="#crypto">Crypto block</a><a href="#upcoming">Upcoming bets</a><a href="#bettors">Bettors</a><a href="#completed">Completed</a><a href="#schedule">Schedules</a><a href="#track">Track record</a><a href="#fresh">Freshness</a></nav></header>
-<section id="now"><h2>Now</h2><div class="cards">{crypto_now}{sports_now}</div></section>
-<section id="crypto"><h2>Crypto: math-momentum shadow block <span class="sub">{et(r["cutoff_ts"])}</span></h2>{crypto_html}</section>
-<section id="upcoming"><h2>Upcoming / pending bets</h2>
-<div class="cand" id="cand"><b id="cand-h">{sports_big}</b> <span id="cand-t">{sports_txt}</span></div>
-{up_html}
-<p class="muted">Board call = the box's consensus (consensus.py): <b>BET</b> only when the combined estimate beats the Polymarket price by {up["hurdle_cents"]:g}¢ or more and a source with {TRUSTED_MIN}+ graded picks is behind it; otherwise WAIT. A BET whose price is over {PRICE_MAX_AGE_MIN} min old is shown as unverified. Verdicts: FOLLOW = positive ROI and a win rate above the prices they took; FADE = betting the other side would have made money; {VERDICT_MIN}+ graded picks needed. Prices as of {age_span(price_ts, PRICE_MAX_AGE_MIN, now, et(price_ts) + " · ") if price_ts else "–"}. Paper calls are logged by email at the price shown and rejected after kickoff. Board record so far: {cr.get("bets", 0)} BETs ({cr.get("w", 0)}-{cr.get("l", 0)}, {money(cr.get("net_usd", 0))}) over {cr.get("games_graded", 0)} graded games.</p>
-<h3>Pending picks ({len(S["pending"])})</h3>{table([("Bettor", ""), ("Game", ""), ("Pick", ""), ("Price", "n"), ("Made (ET)", "n hide-s"), ("Verdict", "")], pend_rows) if pend_rows else '<p class="muted">None.</p>'}
-</section>
-<section id="bettors"><h2>Bettors: follow or fade <span class="sub">{cnt["with_graded"]:,} with graded picks · {cnt["follow"]} FOLLOW · {cnt["fade"]} FADE · {cnt["neutral"]} neutral · {cnt["small"]:,} under {VERDICT_MIN} graded</span></h2>
-{kyle_html}
-<div class="cbf"><input id="bq" type="search" placeholder="Search a name or @handle" aria-label="Search bettor"><select id="bsport" aria-label="Sport"><option value="">All sports</option>{"".join(f'<option value="{s}">{s.upper()}</option>' for s in sports_sorted)}</select>
-<select id="btier" aria-label="Verdict"><option value="">Any verdict</option><option value="follow">FOLLOW</option><option value="fade">FADE</option><option value="neutral">NEUTRAL</option><option value="small">Small sample</option></select>
-<button id="bmore" type="button">Show all</button></div>
-<div id="btable">{table(BET_HEAD, [(f' data-i="{b["i"]}"', bettor_row(b, K)) for b in S["ranked"][:15]])}</div><p class="muted" id="bcount">Top 15 of {len(S["ranked"]):,}. Tap a row for that bettor's picks.</p>
-{"".join(sport_board(s) for s in sports_sorted)}
-<p class="muted">Ranked by sample first ({TRUSTED_MIN}+ graded, then {VERDICT_MIN}–{TRUSTED_MIN - 1}, then under {VERDICT_MIN}), then ROI, so a 2–0 record never outranks a 30-pick one. $10 flat per pick at the Polymarket price when it was posted. CLV = closing price minus pick price. Against crowd = their record when they went against the majority of 3+ other tracked handicappers. Fade = $10 on the other side at 100 minus their price.</p></section>
-<section id="completed"><h2>Completed picks <span class="sub">latest 15 of {cnt["graded"]:,} graded</span></h2>
-{table([("Date", "n"), ("Bettor", ""), ("Game", ""), ("Pick", ""), ("Price", "n"), ("Result", "n"), ("P&amp;L ($10)", "n")], done_rows)}
-<p class="muted">Graded from Polymarket results. Every pick is in <a href="data/sports/ledger.json">ledger.json</a> (opened by the bettor table, not shown raw).</p></section>
-<section id="schedule"><h2>Schedules <span class="sub" id="sched-note">Eastern time · snapshot {et(S["sched_meta"]["fetched_utc"])}</span></h2>
-<div class="tabs" id="sched-tabs"></div><div id="sched-body"><p class="muted">Loading live schedules…</p></div>
-<p class="muted">NFL, college football (FBS), NBA and NHL from ESPN's public scoreboard; lines are DraftKings as relayed by ESPN and are shown for reference only. A game is tagged <span class="tag pk">tracked</span> when it is on the price board. If the live load fails, the saved snapshot is shown and marked stale.</p></section>
-<section id="track"><h2>Track record <span class="sub">box summary {esc(box["meta"]["generated_text"])}</span></h2>{track}</section>
-<section id="fresh"><h2>Data freshness and sources</h2>{fresh_html}<p class="muted">Status is recomputed in your browser each time the page opens. Anything past its limit is labelled stale and cannot support a decision.</p></section>
-<footer><b>Paper only. Live trading off. No real trade, wallet, signing or bet is possible from this page.</b><br>
-Built {fmt_dt(now_et, "%a %b %-d, %Y %-I:%M %p ET")} from <a href="{REPO}/commit/{commit}">{commit[:7]}</a> · <a href="archive.html">Full archive (old dashboard)</a> · <a href="{REPO}/tree/main/{MM}/records">all shadow records</a> · <a href="{REPO}/blob/main/captain-v3/research/math-momentum-structures-v1.md">spec</a> · <a href="data/site/build.json">build record</a></footer>
-</main><div id="pickbar" hidden><div id="pickbtns"></div><button id="pickclear" type="button">Clear</button></div>
-<script type="application/json" id="gb-data">{data_json}</script>
-<script>{js}</script></body></html>
-"""
+    ssr_n = 10
+    sport_opts = "".join(f'<option value="{s}">{s.upper()}</option>' for s in sports_sorted)
+    btable_rows = [(f' data-i="{b["i"]}"', bettor_row(b, K)) for b in S["ranked"][:ssr_n]]
+    btable_html = table(BET_HEAD, btable_rows)
+    page = (
+        f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+        f'<meta name="generator" content="grokbot-site-builder 1.2"><meta name="robots" content="noindex">'
+        f'<title>GrokBot decisions</title><style>{css}</style></head><body><main>'
+        f'<header><h1>GrokBot <span class="paper">PAPER ONLY · no real trades or bets</span></h1>'
+        f'<nav><a href="#now">Now</a><a href="#crypto">Crypto block</a><a href="#upcoming">Upcoming bets</a><a href="#bettors">Bettors</a><a href="#completed">Completed</a><a href="#schedule">Schedules</a><a href="#track">Track record</a><a href="#fresh">Freshness</a></nav></header>'
+        f'<section id="now"><h2>Now</h2><div class="cards">{crypto_now}{sports_now}</div></section>'
+        f'<section id="crypto"><h2>Crypto: math-momentum shadow block <span class="sub">{et(r["cutoff_ts"])}</span></h2>{crypto_html}</section>'
+        f'<section id="upcoming"><h2>Upcoming / pending bets</h2>'
+        f'<div class="cand" id="cand"><b id="cand-h">{sports_big}</b> <span id="cand-t">{sports_txt}</span></div>'
+        f'{up_html}'
+        f'<p class="muted">Board call = the box\'s consensus (consensus.py): <b>BET</b> only when the combined estimate beats the Polymarket price by {up["hurdle_cents"]:g}¢ or more and a source with {TRUSTED_MIN}+ graded picks is behind it; otherwise WAIT. A BET whose price is over {PRICE_MAX_AGE_MIN} min old is shown as unverified. Verdicts: FOLLOW = positive ROI and a win rate above the prices they took; FADE = betting the other side would have made money; {VERDICT_MIN}+ graded picks needed. Prices as of {age_span(price_ts, PRICE_MAX_AGE_MIN, now, et(price_ts) + " · ") if price_ts else "–"}. Paper calls are logged by email at the price shown and rejected after kickoff. Board record so far: {cr.get("bets", 0)} BETs ({cr.get("w", 0)}-{cr.get("l", 0)}, {money(cr.get("net_usd", 0))}) over {cr.get("games_graded", 0)} graded games.</p>'
+        f'<details data-lazy="pend"><summary>Pending picks ({len(S["pending"])})</summary><div class="lz-body"><p class="muted">Opens on click.</p></div></details>'
+        f'</section>'
+        f'<section id="bettors"><h2>Bettors: follow or fade <span class="sub">{cnt["with_graded"]:,} with graded picks · {cnt["follow"]} FOLLOW · {cnt["fade"]} FADE · {cnt["neutral"]} neutral · {cnt["small"]:,} under {VERDICT_MIN} graded</span></h2>'
+        f'{kyle_html}'
+        f'<div class="cbf"><input id="bq" type="search" placeholder="Search a name or @handle" aria-label="Search bettor"><select id="bsport" aria-label="Sport"><option value="">All sports</option>{sport_opts}</select>'
+        f'<select id="btier" aria-label="Verdict"><option value="">Any verdict</option><option value="follow">FOLLOW</option><option value="fade">FADE</option><option value="neutral">NEUTRAL</option><option value="small">Small sample</option></select>'
+        f'<button id="bmore" type="button">Show 50 more</button></div>'
+        f'<div id="btable">{btable_html}</div><p class="muted" id="bcount">Top {ssr_n} of {len(S["ranked"]):,}. Tap a row for that bettor\'s picks.</p>'
+        f'{sport_boards_html}'
+        f'<p class="muted">Ranked by sample first ({TRUSTED_MIN}+ graded, then {VERDICT_MIN}–{TRUSTED_MIN - 1}, then under {VERDICT_MIN}), then ROI, so a 2–0 record never outranks a 30-pick one. $10 flat per pick at the Polymarket price when it was posted. CLV = closing price minus pick price. Against crowd = their record when they went against the majority of 3+ other tracked handicappers. Fade = $10 on the other side at 100 minus their price.</p></section>'
+        f'<section id="completed"><h2>Completed picks <span class="sub">latest 15 of {cnt["graded"]:,} graded</span></h2>'
+        f'<details data-lazy="done"><summary>Show latest 15 graded picks (of {cnt["graded"]:,})</summary><div class="lz-body"><p class="muted">Opens on click.</p></div></details>'
+        f'<p class="muted">Graded from Polymarket results. Every pick is in <a href="data/sports/ledger.json">ledger.json</a> (opened via compact shards in the bettor table).</p></section>'
+        f'<section id="schedule"><h2>Schedules <span class="sub" id="sched-note">Eastern time · snapshot {et(S["sched_meta"]["fetched_utc"])}</span></h2>'
+        f'<div class="tabs" id="sched-tabs"></div><div id="sched-body"><p class="muted">Loading live schedules…</p></div>'
+        f'<p class="muted">NFL, college football (FBS), NBA and NHL from ESPN\'s public scoreboard; lines are DraftKings as relayed by ESPN and are shown for reference only. A game is tagged <span class="tag pk">tracked</span> when it is on the price board. If the live load fails, the saved snapshot is shown and marked stale.</p></section>'
+        f'<section id="track"><h2>Track record <span class="sub">box summary {esc(box["meta"]["generated_text"])}</span></h2>{track}</section>'
+        f'<section id="fresh"><h2>Data freshness and sources</h2>{fresh_html}<p class="muted">Status is recomputed in your browser each time the page opens. Anything past its limit is labelled stale and cannot support a decision.</p></section>'
+        f'<footer><b>Paper only. Live trading off. No real trade, wallet, signing or bet is possible from this page.</b><br>'
+        f'Built {fmt_dt(now_et, "%a %b %-d, %Y %-I:%M %p ET")} from <a href="{REPO}/commit/{commit}">{commit[:7]}</a> · <a href="archive.html">Full archive (old dashboard)</a> · <a href="{REPO}/tree/main/{MM}/records">all shadow records</a> · <a href="{REPO}/blob/main/captain-v3/research/math-momentum-structures-v1.md">spec</a> · <a href="data/site/build.json">build record</a></footer>'
+        f'</main><div id="pickbar" hidden><div id="pickbtns"></div><button id="pickclear" type="button">Clear</button></div>'
+        f'<script type="application/json" id="gb-data">{data_json}</script>'
+        f'<script>{js}</script></body></html>\n'
+    )
     # ---- validate before writing ----
     v = validate(page)
     if not kv["ok"]:
@@ -895,7 +1015,7 @@ Built {fmt_dt(now_et, "%a %b %-d, %Y %-I:%M %p ET")} from <a href="{REPO}/commit
                 "shadow": {"latest_complete": {"run_id": r["run_id"], "path": C["rel"], "sha256": C["sha"], "cutoff_ts": r["cutoff_ts"], "action": r["action"],
                                                "decisive_gate": r.get("decisive_gate"), "checks": ck}},
                 "sports": {"verdict": _HTML_TAG_STRIP_RE.sub("", verdict), "board_calls": {k: c["state"] for k, c in calls.items()}, "counts": cnt, "kyle_check": kv,
-                           "price_snapshot_utc": price_ts, "consensus_utc": up["consensus_as_of_utc"], "schedule_snapshot_utc": S["sched_meta"]["fetched_utc"], "schedule_games": len(S["sched"])},
+                           "price_snapshot_utc": price_ts, "consensus_utc": up["consensus_as_of_utc"], "schedule_snapshot_utc": S["sched_meta"]["fetched_utc"], "schedule_games": S["sched_count"]},
                 "inputs": {p: input_hashes[p] for p in ("data/sports/ledger.json", "data/sports/upcoming.json", "data/sports/schedule_snapshot.psv", "data/crypto/box_summary.json")},
                 "output": {"index_html_bytes": len(page_bytes), "index_html_sha256": sha(page_bytes)}, "validation": v}
     os.makedirs(os.path.join(ROOT, "data", "site"), exist_ok=True)
@@ -1017,9 +1137,13 @@ def validate(page):
     if _INSECURE_HTTP_RE.search(page):
         issues.append("insecure http:// reference (mixed content on Pages)")
     scripts = _INLINE_SCRIPT_RE.findall(page)
-    js_ok = _check_js_syntax("\n;".join(scripts))
+    interact_path = os.path.join(ROOT, "site", "interact.js")
+    js_blobs = list(scripts)
+    if os.path.exists(interact_path):
+        js_blobs.append(rd("site/interact.js"))
+    js_ok = _check_js_syntax("\n;".join(js_blobs))
     if js_ok is False:
-        issues.append("inline script failed node --check")
+        issues.append("script failed node --check")
     try:
         gi = page.find('id="gb-data">')
         gj = page.find("</script>", gi)
