@@ -886,32 +886,50 @@ def _measure_build_breakdown(patch_strftime: bool) -> dict[str, float]:
             t_sproc = max(0.0, t_sports_total - t_sload)
 
             t0 = time.perf_counter()
-            _commit = mod.git("rev-parse", "HEAD")
-            _dirty = mod.v3_changes()
+            if hasattr(mod, "_start_git_info") and hasattr(mod, "_finish_git_info"):
+                _gp = mod._start_git_info()
+                _commit, _dirty = mod._finish_git_info(_gp)
+            else:
+                _commit = mod.git("rev-parse", "HEAD")
+                _dirty = mod.v3_changes()
             t_git = (time.perf_counter() - t0) * 1000.0
 
-            # Validate: split HTMLParser+links vs node --check
-            orig_which = mod.shutil.which
-            try:
-                mod.shutil.which = lambda _name: None
-                t0 = time.perf_counter()
-                _v = mod.validate(index_html)
-                t_val_html = (time.perf_counter() - t0) * 1000.0
-            finally:
-                mod.shutil.which = orig_which
-
-            t_val_node = 0.0
-            if shutil.which("node"):
-                t0 = time.perf_counter()
-                scripts = re.findall(r"<script>(.*?)</script>", index_html, re.S)
-                with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
-                    f.write("\n;".join(scripts))
-                    tmp = f.name
+            # Validate: split HTML+links vs JS syntax check
+            if hasattr(mod, "_check_js_syntax"):
+                orig_chk = mod._check_js_syntax
                 try:
-                    subprocess.run(["node", "--check", tmp], capture_output=True, text=True)
+                    mod._check_js_syntax = lambda _blob: True
+                    t0 = time.perf_counter()
+                    _v = mod.validate(index_html)
+                    t_val_html = (time.perf_counter() - t0) * 1000.0
                 finally:
-                    os.remove(tmp)
+                    mod._check_js_syntax = orig_chk
+                scripts = re.findall(r"<script>(.*?)</script>", index_html, re.S)
+                t0 = time.perf_counter()
+                mod._check_js_syntax("\n;".join(scripts))
                 t_val_node = (time.perf_counter() - t0) * 1000.0
+            else:
+                orig_which = mod.shutil.which
+                try:
+                    mod.shutil.which = lambda _name: None
+                    t0 = time.perf_counter()
+                    _v = mod.validate(index_html)
+                    t_val_html = (time.perf_counter() - t0) * 1000.0
+                finally:
+                    mod.shutil.which = orig_which
+
+                t_val_node = 0.0
+                if shutil.which("node"):
+                    t0 = time.perf_counter()
+                    scripts = re.findall(r"<script>(.*?)</script>", index_html, re.S)
+                    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
+                        f.write("\n;".join(scripts))
+                        tmp = f.name
+                    try:
+                        subprocess.run(["node", "--check", tmp], capture_output=True, text=True)
+                    finally:
+                        os.remove(tmp)
+                    t_val_node = (time.perf_counter() - t0) * 1000.0
 
             t0 = time.perf_counter()
             (Path(td) / "out_index.html").write_text(index_html, encoding="utf-8", newline="\n")

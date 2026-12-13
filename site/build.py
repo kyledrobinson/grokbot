@@ -212,7 +212,9 @@ GATE_HELP = {"data_quality": "bars at cutoff, no gaps, Binance vs Coinbase withi
              "switching": "gain over current position clears switch cost plus hysteresis buffer"}
 
 
-def crypto(cfg, cfg_bytes):
+def crypto(cfg, cfg_bytes=None):
+    if cfg_bytes is None:
+        cfg_bytes = rdb("captain-v3/config/math-momentum-v1.0.1.json")
     rec_dir = os.path.join(ROOT, MM, "records")
     latest_name = None
     with os.scandir(rec_dir) as it:
@@ -464,7 +466,9 @@ def verify_kyle(led):
     return {"ok": False, "why": f"{PICKS_JSONL} not found"}
 
 
-def sports(input_hashes):
+def sports(input_hashes=None):
+    if input_hashes is None:
+        input_hashes = {}
     led_b = rdb("data/sports/ledger.json")
     up_b = rdb("data/sports/upcoming.json")
     sched_b = rdb("data/sports/schedule_snapshot.psv")
