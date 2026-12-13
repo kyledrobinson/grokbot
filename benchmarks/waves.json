@@ -3,7 +3,7 @@
   "repo": "grokbot-opt",
   "branch": "perf/gb-opt",
   "created_utc": "2026-12-13T21:11:08Z",
-  "updated_utc": "2026-12-13T21:19:31Z",
+  "updated_utc": "2026-12-13T21:27:19Z",
   "baseline_wave_id": "wave-0",
   "waves": [
     {
@@ -491,6 +491,241 @@
         "strategy_v3_1_1_matches_expected": true,
         "build_json": {
           "built_utc": "2026-12-13T21:17:47Z",
+          "shadow_checks": {
+            "config_hash_matches_repo": true,
+            "code_hash_matches_repo": true,
+            "states_enumerated": 27,
+            "shadow_only": true,
+            "joint_state_recomputed_from_assets": true,
+            "at_most_one_action": true
+          },
+          "shadow_checks_all_pass": true,
+          "kyle_check_ok": true,
+          "validation_ok": true
+        },
+        "captain_v3_tests": {
+          "skipped": true
+        }
+      }
+    },
+    {
+      "wave_id": "wave-2",
+      "label": "Wave 2 (Payload & Sharding)",
+      "measured_utc": "2026-12-13T21:27:19Z",
+      "branch": "perf/gb-opt",
+      "commit": "eacbdae59676f6e3c66f51fd147cfff624335832",
+      "platform": {
+        "os": "nt",
+        "sys_platform": "win32",
+        "python": "3.13.3",
+        "node": "v22.16.0"
+      },
+      "notes": "Dynamic pick buttons, dropped inline schedule snapshot, collapsed 20 infeasible crypto states, deduplicated 9-gate tooltips, deferred below-fold tables, sharded bettors/picks, minified critical JS/CSS + lazy interact.js",
+      "wire": {
+        "index_html_bytes": 55965,
+        "index_html_raw_disk_bytes": 55965,
+        "index_html_crlf_delta_bytes": 0,
+        "index_html_gzip_bytes": 14271,
+        "initial_static_assets": [],
+        "initial_wire_bytes": 55965,
+        "initial_wire_gzip_bytes": 14271,
+        "ledger_json_bytes": 654252,
+        "ledger_json_gzip_bytes": 125232,
+        "lazy_data_files": {
+          "data/sports/ledger.json": {
+            "bytes": 654252,
+            "gzip_bytes": 125232
+          },
+          "data/sports/schedule_snapshot.psv": {
+            "bytes": 5732,
+            "gzip_bytes": 2439
+          },
+          "data/sports/upcoming.json": {
+            "bytes": 42829,
+            "gzip_bytes": 5030
+          },
+          "data/crypto/box_summary.json": {
+            "bytes": 8645,
+            "gzip_bytes": 2307
+          }
+        },
+        "index_html_breakdown": {
+          "css_bytes": 4152,
+          "inline_css_bytes": 4152,
+          "external_css_bytes": 0,
+          "js_bytes": 9097,
+          "inline_js_bytes": 9097,
+          "external_js_bytes": 0,
+          "gb_data_json_bytes": 1458,
+          "sections_bytes": {
+            "now": 877,
+            "crypto": 10405,
+            "upcoming": 17341,
+            "bettors": 7055,
+            "completed": 433,
+            "schedule": 574,
+            "track": 560,
+            "fresh": 2529
+          },
+          "crypto_27_state_table_bytes": 1371,
+          "crypto_27_state_rows": 7,
+          "sport_leaderboards_bytes": 486,
+          "sport_leaderboards_rows": 0,
+          "upcoming_mailto_bytes": 0,
+          "upcoming_data_attrs_bytes": 420
+        }
+      },
+      "client": {
+        "dom_node_count": 1190,
+        "top_tags": {
+          "td": 440,
+          "span": 240,
+          "b": 76,
+          "br": 63,
+          "tr": 60,
+          "th": 59,
+          "a": 50,
+          "button": 44,
+          "div": 32,
+          "p": 29,
+          "details": 12,
+          "summary": 12
+        },
+        "crypto_state_rows_rendered": 7,
+        "bettors_rows_rendered": {
+          "btable_rows": 10,
+          "sport_leaderboards_rows": 0,
+          "total_bettors_rows": 10
+        },
+        "client_parse_eval_ms": {
+          "js_compile_ms": 0.314,
+          "gb_data_json_parse_ms": 0.01,
+          "ledger_json_parse_ms": 2.837,
+          "initial_eval_ms": 0.485,
+          "total_initial_js_ms": 0.798,
+          "sandbox_error": null
+        },
+        "espn_fetch_plan": {
+          "requests_by_dow": {
+            "sun": 1,
+            "mon": 1,
+            "tue": 1,
+            "wed": 1,
+            "thu": 1,
+            "fri": 1,
+            "sat": 1
+          },
+          "sunday_initial_requests": 1,
+          "wednesday_initial_requests": 1,
+          "monday_initial_requests": 1,
+          "avg_weekday_requests": 1,
+          "warm_reload_requests": 1,
+          "uses_date_range_coalescing": false,
+          "uses_client_cache": false,
+          "non_espn_initial_fetches": {},
+          "sample_urls": [
+            "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"
+          ]
+        },
+        "espn_live_fetch": {
+          "concurrency_model": "browser_http1_6_parallel",
+          "sunday_cold": {
+            "request_count": 1,
+            "ok_count": 1,
+            "error_count": 0,
+            "wire_bytes": 17830,
+            "uncompressed_json_bytes": 158707,
+            "wall_ms": 98.7,
+            "avg_req_ms": 94.7,
+            "sample_error": null
+          },
+          "monday_7d_cold": {
+            "request_count": 1,
+            "ok_count": 1,
+            "error_count": 0,
+            "wire_bytes": 17830,
+            "uncompressed_json_bytes": 158707,
+            "wall_ms": 54.0,
+            "avg_req_ms": 53.5,
+            "sample_error": null
+          },
+          "warm_reload": {
+            "has_client_cache": false,
+            "warm_request_count": 1,
+            "warm_wall_ms_sunday": 124.1,
+            "warm_wire_bytes_sunday": 17830,
+            "warm_wall_ms_monday_7d": 54.0,
+            "warm_wire_bytes_monday_7d": 17830,
+            "note": "No client-side ESPN cache; every page reload re-fetches all endpoints"
+          }
+        },
+        "cls_risk_indicators": {
+          "sched_body_missing_min_height": true,
+          "sched_body_initial_placeholder_only": true,
+          "sched_tabs_empty_without_min_height": true,
+          "live_cells_unreserved_height": true,
+          "live_cells_count": 14,
+          "live_cells_double_mutation_before_fetch": false,
+          "sticky_header_without_containment": true,
+          "missing_content_visibility_offscreen": true,
+          "cls_risk_score": 90
+        }
+      },
+      "build": {
+        "native_run_ok": true,
+        "native_error": null,
+        "windows_compatibility_issues": [
+          {
+            "id": "strftime_posix_flags",
+            "file": "site/build.py",
+            "detail": "Uses POSIX %-d / %-I in strftime(), which raises ValueError: Invalid format string on Windows MSVCRT."
+          },
+          {
+            "id": "export_strftime_posix_flags",
+            "file": "site/export_box_data.py",
+            "detail": "Uses POSIX %-d / %-I in strftime(), incompatible with Windows MSVCRT."
+          },
+          {
+            "id": "missing_picks_jsonl_hard_fail",
+            "file": "site/build.py",
+            "detail": "PICKS_JSONL (/workspace/sports-picks/picks.jsonl) does not exist locally; verify_kyle() fails validation unless optional fallback or local path is supported."
+          }
+        ],
+        "build_py_mode": "native",
+        "build_py_cold_ms": 150.68,
+        "build_py_median_ms": 134.31,
+        "build_py_runs_ms": [
+          138.68,
+          134.31,
+          126.77,
+          144.17,
+          130.02
+        ],
+        "build_py_breakdown_ms": {
+          "config_and_crypto_ms": 3.39,
+          "sports_json_load_ms": 8.39,
+          "sports_processing_ms": 5.44,
+          "git_subprocesses_ms": 37.18,
+          "html_generation_ms": 0.0,
+          "validate_html_ms": 2.75,
+          "validate_node_check_ms": 0.19,
+          "write_output_ms": 0.99
+        },
+        "export_box_data_parse_ms": {
+          "parse_median_ms": 6.91,
+          "serialize_median_ms": 8.46,
+          "total_roundtrip_median_ms": 15.4,
+          "box_source_available": false
+        }
+      },
+      "guardrails": {
+        "all_core_guardrails_ok": true,
+        "captain_v3_git_clean": true,
+        "captain_v3_git_status": "clean",
+        "strategy_v3_1_1_sha256": "3a384320a7870c425a824a2b7a7c7a2ab6985b9648f135619dbd51c1ad569438",
+        "strategy_v3_1_1_matches_expected": true,
+        "build_json": {
+          "built_utc": "2026-12-13T21:27:12Z",
           "shadow_checks": {
             "config_hash_matches_repo": true,
             "code_hash_matches_repo": true,
