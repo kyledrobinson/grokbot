@@ -974,6 +974,7 @@ def main():
     page = (
         f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         f'<meta name="generator" content="grokbot-site-builder 1.2"><meta name="robots" content="noindex">'
+        f'<link rel="preconnect" href="https://site.api.espn.com" crossorigin>'
         f'<title>GrokBot decisions</title><style>{css}</style></head><body><main>'
         f'<header><h1>GrokBot <span class="paper">PAPER ONLY · no real trades or bets</span></h1>'
         f'<nav><a href="#now">Now</a><a href="#crypto">Crypto block</a><a href="#upcoming">Upcoming bets</a><a href="#bettors">Bettors</a><a href="#completed">Completed</a><a href="#schedule">Schedules</a><a href="#track">Track record</a><a href="#fresh">Freshness</a></nav></header>'

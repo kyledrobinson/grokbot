@@ -29,7 +29,7 @@ let liveTs=null,interP=null;
 for(const g of GAMES){const tr=document.querySelector('tr[data-game="'+g.id+'"]');if(tr)refs[g.id]={live:tr.querySelector('[data-live]'),verd:tr.querySelector('[data-verdict]'),picks:tr.querySelectorAll('.pick')}}
 function normRaw(lg,e){
 const c=e.competitions[0],cs=c.competitors,h=cs[0].homeAway==='home'?cs[0]:cs[1],a=h===cs[0]?cs[1]:cs[0],o=(c.odds||[])[0]||{},ml=o.moneyline||{},nm=t=>t.location+' '+t.displayName+' '+t.shortDisplayName+' '+t.abbreviation,an=nm(a.team),hn=nm(h.team),ms=Date.parse(e.date);
-return{lg,id:e.id,t:e.date,ms,day:ymd(new Date(ms)),a:a.team.shortDisplayName||a.team.displayName,h:h.team.shortDisplayName||h.team.displayName,aw:new Set(words(an)),hw:new Set(words(hn)),line:o.details||'',ou:o.overUnder??'',mla:ml.away?.close?.odds||'',mlh:ml.home?.close?.odds||'',state:e.status.type.state,det:e.status.type.shortDetail,sa:a.score,sh:h.score,live:true};
+return{lg,id:e.id,t:e.date,ms,day:ymd(new Date(ms)),a:a.team.shortDisplayName||a.team.displayName,h:h.team.shortDisplayName||h.team.displayName,an,hn,line:o.details||'',ou:o.overUnder??'',mla:ml.away?.close?.odds||'',mlh:ml.home?.close?.odds||'',state:e.status.type.state,det:e.status.type.shortDetail,sa:a.score,sh:h.score,live:true};
 }
 function indexMatches(){
 for(const k in gMatch)delete gMatch[k];tIds.clear();
@@ -37,7 +37,7 @@ for(const g of GAMES){const m=rawEv[g.sport];if(!m)continue;for(const id in m){c
 }
 function putRows(lg,rows){
 const b=rawEv[lg]||(rawEv[lg]=Object.create(null));
-for(const r of rows){const p=b[r.id];if(!p||(r.live&&!p.live))b[r.id]=r}
+for(const r of rows){if(!r.aw){r.aw=new Set(words(r.an));r.hw=new Set(words(r.hn))}const p=b[r.id];if(!p||(r.live&&!p.live))b[r.id]=r}
 indexMatches();
 }
 function evaluate(done){
@@ -60,10 +60,22 @@ if(bets.length){const p=bets[0].bet;big='BET (paper)';txt=esc(p.side)+' at '+p.p
 else{big='NO QUALIFYING BET / WAIT';txt=!open?'No tracked game is still upcoming.':stB.length?'The board had a BET on '+esc(stB[0].bet.side)+', but its price is over '+C.max_age+' min old (unverified).':cfB.length?'The board had a BET on '+esc(cfB[0].bet.side)+', but live DraftKings odds differ by more than '+C.agree+'¢ (unverified).':'The board has no BET on any of '+open+' upcoming game'+(open===1?'':'s')+': none has an edge of '+C.hurdle+'¢ or more backed by a source with '+C.trusted_min+'+ graded picks.';bx.className='cand'}
 $('cand-h').textContent=big;$('cand-t').innerHTML=txt;$('sp-big').textContent=big;$('sp-why').innerHTML=txt;$('sp-big').className='big '+(bets.length?'go':'wait');
 }
-function fetchLeague(lg,dk){
-const k=lg+':'+(dk||'def');if(fKeys[k])return fKeys[k];
+const cGet=k=>{try{const s=sessionStorage.getItem(k)||localStorage.getItem(k);return s?JSON.parse(s):null}catch{return null}},
+cSet=(k,v)=>{try{const s=JSON.stringify(v);sessionStorage.setItem(k,s);localStorage.setItem(k,s)}catch{}},
+fetchJson=(u,ms)=>{let c,t;if(typeof AbortController!=='undefined'){c=new AbortController();t=setTimeout(()=>c.abort(),ms)}return fetch(u,c?{signal:c.signal}:void 0).then(r=>{clearTimeout(t);if(!r.ok)throw 0;return r.json()},e=>{clearTimeout(t);throw e})};
+function fetchLeague(lg,dk,force){
+const k=lg+':'+(dk||'def'),ck='gb:e1:'+k;
+if(!force&&fKeys[k])return fKeys[k];
+if(!force){
+const hitC=cGet(ck),age=hitC?Date.now()-hitC.ts:1e9;
+if(hitC&&age<300000){
+liveLg[lg]=1;delete failLg[lg];liveTs=new Date(hitC.ts).toISOString();putRows(lg,hitC.rows);
+if(age>=120000)fetchLeague(lg,dk,true).then(()=>{updateFreshnessUI();evaluate(true);GB.onData?.()});
+return fKeys[k]=Promise.resolve(hitC.rows);
+}
+}
 const q=lg==='cfb'?'?groups=80&limit=300'+(dk?'&dates='+dk.replace(/-/g,''):''):(dk?'?dates='+dk.replace(/-/g,''):'');
-return fKeys[k]=fetch(ESPN+LP[lg]+'/scoreboard'+q).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{const R=(j.events||[]).map(e=>normRaw(lg,e));liveLg[lg]=1;delete failLg[lg];liveTs=new Date().toISOString();putRows(lg,R);return R}).catch(()=>{failLg[lg]=1;return loadInteract().then(()=>GB.fallbackSnap?GB.fallbackSnap(lg):[])});
+return fKeys[k]=fetchJson(ESPN+LP[lg]+'/scoreboard'+q,5000).then(j=>{const R=(j.events||[]).map(e=>normRaw(lg,e)),ts=Date.now();cSet(ck,{ts,rows:R});liveLg[lg]=1;delete failLg[lg];liveTs=new Date(ts).toISOString();putRows(lg,R);return R}).catch(()=>{failLg[lg]=1;return loadInteract().then(()=>GB.fallbackSnap?GB.fallbackSnap(lg):[])});
 }
 function updateFreshnessUI(){
 const l=Object.keys(liveLg),f=Object.keys(failLg);
