@@ -94,6 +94,8 @@ const io=new IntersectionObserver(es=>{for(const x of es){if(!x.isIntersecting)c
 if(sc)io.observe(sc);if(tk)io.observe(tk);
 }
 evaluate(false);
+const tBtn=$('theme-toggle');
+if(tBtn){const syncT=()=>{const l=document.documentElement.dataset.theme==='light';tBtn.textContent=l?'☾ Dark':'☀ Light'};syncT();tBtn.addEventListener('click',()=>{const n=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=n;try{localStorage.setItem('gb-theme',n)}catch{}syncT()})}
 const jobs=[],seen=Object.create(null);
 for(const g of GAMES){const lg=g.sport;if(lg==='nfl'||lg==='cfb'){if(!seen[lg]){seen[lg]=1;jobs.push(fetchLeague(lg,''))}}else{const dk=ymd(new Date(g.startMs)),k=lg+':'+dk;if(!seen[k]){seen[k]=1;jobs.push(fetchLeague(lg,dk))}}}
 if(jobs.length)Promise.all(jobs).then(()=>{updateFreshnessUI();evaluate(true);GB.onData?.()});else evaluate(true);

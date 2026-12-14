@@ -559,6 +559,8 @@ def sports(input_hashes=None):
     pend = []
     done_count = 0
     done_heap = []
+    kyle_idx = kb["i"] if kb else None
+    kyle_pts = []
     for seq, p in enumerate(led["P"]):
         res = p[5]
         if res == "":
@@ -571,6 +573,8 @@ def sports(input_hashes=None):
         elif res in ("W", "L", "P") and p[2]:
             done_count += 1
             ts = parse_pick_ts(p[2])
+            if p[0] == kyle_idx and p[6] is not None:
+                kyle_pts.append((ts, seq, p[6]))
             b = bettors[p[0]]
             key = (ts, b["name"], -seq)
             if len(done_heap) < 15:
@@ -581,6 +585,7 @@ def sports(input_hashes=None):
                 heapq.heapreplace(done_heap, (key, (ts, b["name"], gm[0], gm[1], p[3], p[4], res, p[6], p[7])))
     done_heap.sort(key=lambda x: x[0], reverse=True)
     done_top15 = [item[1] for item in done_heap]
+    kyle_pts.sort(key=lambda x: (x[0], x[1]))
 
     sched_count, smeta = 0, {}
     for line in sched_b.decode("utf-8").split("\n"):
@@ -604,7 +609,7 @@ def sports(input_hashes=None):
                     by_sport.setdefault(s, []).append((b, o_raw))
 
     return {"led": led, "up": up, "bettors": bettors, "ranked": ranked, "games": games, "pending": pend, "done_top15": done_top15,
-            "done_count": done_count, "sched_count": sched_count, "sched_meta": smeta, "kyle": verify_kyle(led), "kb": kb, "sb": sb,
+            "done_count": done_count, "kyle_pts": kyle_pts, "sched_count": sched_count, "sched_meta": smeta, "kyle": verify_kyle(led), "kb": kb, "sb": sb,
             "by_sport": by_sport, "k_pos": k_pos, "sort_key_raw": _sort_key_raw,
             "counts": {"forecasters": len(F_list), "with_graded": len(ranked), "picks": len(led["P"]), "graded": done_count, "games": len(G),
                        "follow": vc["follow"], "fade": vc["fade"], "neutral": vc["neutral"], "small": vc["small"]}}
@@ -763,6 +768,95 @@ def _clean_box_html(h):
     return h.replace(' class=""', "").replace(' class="n n"', ' class="n"')
 
 
+def _crypto_viz_html(C):
+    """Inline regime probability stacked bars + cautious EV bar chart (zero JS, theme-aware)."""
+    r = C["record"]
+    prob_rows = []
+    ev_items = []
+    for m, a in r["assets"].items():
+        pu, pr, pd = a["p_up"] * 100, a["p_range"] * 100, a["p_down"] * 100
+        prob_rows.append(
+            f'<div class="st-row"><div class="st-top"><b>{esc(m)}</b>'
+            f'<span><span class="pos">↑{pu:.0f}%</span> · <span style="color:var(--cyan)">↔{pr:.0f}%</span> · <span class="neg">↓{pd:.0f}%</span></span></div>'
+            f'<div class="st-bar"><span class="st-up" style="width:{pu:.1f}%"></span><span class="st-rg" style="width:{pr:.1f}%"></span><span class="st-dn" style="width:{pd:.1f}%"></span></div></div>'
+        )
+        for sd in ("long", "short"):
+            ev_items.append((f"{m} {sd}", a["ev_" + sd + "_lcb"]))
+    ev_items.sort(key=lambda x: x[1], reverse=True)
+    max_ev = max([abs(v) for _, v in ev_items] + [0.01])
+    ev_rows = []
+    for lbl, v in ev_items:
+        w = min(100.0, max(3.0, abs(v) / max_ev * 100.0))
+        bc = "pos-b" if v > 0 else "neg-b"
+        ev_rows.append(
+            f'<div class="hb-row"><span class="hb-lbl">{esc(lbl)}</span>'
+            f'<div class="hb-trk"><div class="hb-fill {bc}" style="width:{w:.1f}%"></div></div>'
+            f'<span class="hb-val {cls(v)}">{money(v, 3)}</span></div>'
+        )
+    return (
+        '<div class="viz-grid">'
+        '<div class="viz-card"><div class="viz-hd"><span class="viz-title">15m Regime Probabilities</span>'
+        '<span class="viz-leg"><b class="pos">UP</b> <b style="color:var(--cyan)">RANGE</b> <b class="neg">DOWN</b></span></div>'
+        + "".join(prob_rows) + '</div>'
+        '<div class="viz-card"><div class="viz-hd"><span class="viz-title">Cautious EV vs WAIT ($0)</span>'
+        '<span class="viz-leg">per $50 notional</span></div>'
+        + "".join(ev_rows) + '</div></div>'
+    )
+
+
+def _sports_viz_html(S, K):
+    """Inline Kyle cumulative P&L SVG line chart + Top bettors ROI horizontal bar chart."""
+    # 1. Kyle cumulative P&L SVG chart (explicit closing tags for strict HTML validator)
+    cum = [0.0]
+    acc = 0.0
+    for _, _, pnl in S["kyle_pts"]:
+        acc = round(acc + pnl, 2)
+        cum.append(acc)
+    W, H, pL, pR, pT, pB = 420, 122, 8, 8, 12, 12
+    pw, ph = W - pL - pR, H - pT - pB
+    lo, hi = min(cum + [0.0]), max(cum + [0.0])
+    span = max(hi - lo, 10.0)
+    x_at = lambda i: pL + (pw * i / max(1, len(cum) - 1))
+    y_at = lambda v: pT + ph - ((v - lo) / span) * ph
+    z_y = y_at(0.0)
+    pts = " ".join(f"{x_at(i):.1f},{y_at(v):.1f}" for i, v in enumerate(cum))
+    area = f"{x_at(0):.1f},{z_y:.1f} {pts} {x_at(len(cum) - 1):.1f},{z_y:.1f}"
+    col = "var(--emerald)" if cum[-1] >= 0 else "var(--rose)"
+    last_x, last_y = x_at(len(cum) - 1), y_at(cum[-1])
+    kyle_svg = (
+        f'<svg class="spark" viewBox="0 0 {W} {H}" role="img" aria-label="Kyle cumulative paper P&amp;L">'
+        f'<line x1="{pL}" y1="{z_y:.1f}" x2="{W - pR}" y2="{z_y:.1f}" stroke="var(--amber)" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="4 3"></line>'
+        f'<polygon points="{area}" fill="{col}" fill-opacity="0.14"></polygon>'
+        f'<polyline fill="none" stroke="{col}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="{pts}"></polyline>'
+        f'<circle cx="{last_x:.1f}" cy="{last_y:.1f}" r="3.8" fill="var(--bg)" stroke="{col}" stroke-width="2.2"></circle>'
+        f'</svg>'
+        f'<div class="spark-meta"><span>Start $0 · Peak {money(max(cum))}</span><span>Low {money(min(cum))} · Now <b class="{cls(cum[-1])}">{money(cum[-1])}</b></span></div>'
+    )
+
+    # 2. Top 6 ranked bettors ROI bar chart
+    roi_rows = []
+    top6 = [(b["name"], _row_dict(K, b["o_raw"])) for b in S["ranked"][:6]]
+    max_r = max([abs(o["roi"] or 0.0) for _, o in top6] + [0.05])
+    for nm, o in top6:
+        rv = o["roi"] or 0.0
+        w = min(100.0, max(4.0, abs(rv) / max_r * 100.0))
+        bc = "pos-b" if o["v"] == "follow" else "neg-b" if o["v"] == "fade" else "neu-b"
+        short_nm = nm if len(nm) <= 12 else nm[:11] + "…"
+        roi_rows.append(
+            f'<div class="hb-row"><span class="hb-lbl" title="{esc(nm)} ({o["g"]} graded)">{esc(short_nm)}</span>'
+            f'<div class="hb-trk"><div class="hb-fill {bc}" style="width:{w:.1f}%"></div></div>'
+            f'<span class="hb-val {cls(rv)}">{pct(rv)}</span></div>'
+        )
+    return (
+        '<div class="viz-grid">'
+        f'<div class="viz-card"><div class="viz-hd"><span class="viz-title">Kyle Paper P&amp;L Curve</span>'
+        f'<span class="viz-leg">{len(S["kyle_pts"])} graded picks</span></div>{kyle_svg}</div>'
+        '<div class="viz-card"><div class="viz-hd"><span class="viz-title">Top Ranked Bettors · ROI</span>'
+        '<span class="viz-leg"><b class="pos">FOLLOW</b> <b class="neg">FADE</b></span></div>'
+        + "".join(roi_rows) + '</div></div>'
+    )
+
+
 def main():
     git_proc = _start_git_info()
     now = dt.datetime.now(UTC)
@@ -839,6 +933,7 @@ def main():
     n_infeas = len(C["state_rows_infeas"])
     crypto_html = (
         f'<p class="why"><b>{esc(r["action"])}</b> — {esc(r["decisive_gate_explanation"])} At most one paper action is ever allowed.</p>'
+        + _crypto_viz_html(C)
         + table([("Asset", ""), ("Direction (most likely)", ""), ("P up", "n"), ("P range", "n"), ("P down", "n"), ("Confidence (margin)", ""), ("Horizon", "n")], C["asset_rows"])
         + "<h3>Expected value per $50 paper position (after every deduction)</h3>"
         + table([("Trade", ""), ("Gross", "n"), ("Fees", "n"), ("Spread + impact", "n hide-s"), ("Slippage", "n hide-s"), ("Network, borrow, stress", "n hide-s"), ("Net EV", "n"),
@@ -976,9 +1071,11 @@ def main():
         f'<meta name="generator" content="grokbot-site-builder 1.2"><meta name="robots" content="noindex">'
         f'<link rel="preconnect" href="https://site.api.espn.com" crossorigin>'
         f'<link rel="stylesheet" href="styles/theme.css">'
+        f'<script>try{{var t=localStorage.getItem("gb-theme");if(t)document.documentElement.dataset.theme=t}}catch(e){{}}</script>'
         f'<title>GrokBot decisions</title><style>{css}</style></head><body><main>'
         f'<header><h1>GrokBot <span class="paper">PAPER ONLY · no real trades or bets</span></h1>'
-        f'<nav><a href="#now">Now</a><a href="#crypto">Crypto block</a><a href="#upcoming">Upcoming bets</a><a href="#bettors">Bettors</a><a href="#completed">Completed</a><a href="#schedule">Schedules</a><a href="#track">Track record</a><a href="#fresh">Freshness</a><a href="benchmarks/" class="nav-bench" title="Performance optimization telemetry">Benchmarks</a></nav></header>'
+        f'<nav><a href="#now">Now</a><a href="#crypto">Crypto block</a><a href="#upcoming">Upcoming bets</a><a href="#bettors">Bettors</a><a href="#completed">Completed</a><a href="#schedule">Schedules</a><a href="#track">Track record</a><a href="#fresh">Freshness</a>'
+        f'<span class="nav-tools"><a href="benchmarks/" class="nav-bench" title="Performance optimization telemetry">Benchmarks</a><button type="button" id="theme-toggle" class="theme-btn" aria-label="Toggle light or dark theme">☀ Light</button></span></nav></header>'
         f'<section id="now"><h2>Now</h2><div class="cards">{crypto_now}{sports_now}</div></section>'
         f'<section id="crypto"><h2>Crypto: math-momentum shadow block <span class="sub">{et(r["cutoff_ts"])}</span></h2>{crypto_html}</section>'
         f'<section id="upcoming"><h2>Upcoming / pending bets</h2>'
@@ -988,7 +1085,7 @@ def main():
         f'<details data-lazy="pend"><summary>Pending picks ({len(S["pending"])})</summary><div class="lz-body"><p class="muted">Opens on click.</p></div></details>'
         f'</section>'
         f'<section id="bettors"><h2>Bettors: follow or fade <span class="sub">{cnt["with_graded"]:,} with graded picks · {cnt["follow"]} FOLLOW · {cnt["fade"]} FADE · {cnt["neutral"]} neutral · {cnt["small"]:,} under {VERDICT_MIN} graded</span></h2>'
-        f'{kyle_html}'
+        f'{kyle_html}{_sports_viz_html(S, K)}'
         f'<div class="cbf"><input id="bq" type="search" placeholder="Search a name or @handle" aria-label="Search bettor"><select id="bsport" aria-label="Sport"><option value="">All sports</option>{sport_opts}</select>'
         f'<select id="btier" aria-label="Verdict"><option value="">Any verdict</option><option value="follow">FOLLOW</option><option value="fade">FADE</option><option value="neutral">NEUTRAL</option><option value="small">Small sample</option></select>'
         f'<button id="bmore" type="button">Show 50 more</button></div>'
