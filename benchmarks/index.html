@@ -4,31 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GrokBot [GB-OPT] — Performance Telemetry Dashboard</title>
+<link rel="stylesheet" href="../styles/theme.css">
 <style>
-:root{
-  --bg:#0B0D10;
-  --card:#12151B;
-  --card-hi:#171B24;
-  --border:#1F242D;
-  --border-hi:#2C3442;
-  --text:#E6EDF5;
-  --muted:#8B95A7;
-  --dim:#596375;
-  --emerald:#10B981;
-  --emerald-bg:rgba(16,185,129,.12);
-  --cyan:#06B6D4;
-  --cyan-bg:rgba(6,182,212,.12);
-  --amber:#F59E0B;
-  --amber-bg:rgba(245,158,11,.12);
-  --rose:#F43F5E;
-  --rose-bg:rgba(244,63,94,.12);
-  --mono:ui-monospace,'JetBrains Mono','SFMono-Regular',Menlo,Consolas,monospace;
-  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,Helvetica,Arial,sans-serif;
-}
-*{box-sizing:border-box}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+html,body{font-size:14px;line-height:1.5}
 .wrap{max-width:1280px;margin:0 auto;padding:24px 20px 56px}
-.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .topbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding-bottom:18px;border-bottom:1px solid var(--border);margin-bottom:22px}
 .brand{display:flex;align-items:center;gap:12px}
 .logo{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,rgba(16,185,129,.22),rgba(6,182,212,.18));border:1px solid rgba(16,185,129,.45);display:grid;place-items:center;font-family:var(--mono);font-weight:700;font-size:13px;color:var(--emerald)}
@@ -505,6 +484,7 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--border);displ
 
     $('sub-line').textContent = `Branch ${data.branch} · ${waves.length} waves (${w0.wave_id} → ${wN.wave_id}) · commit ${wN.commit.slice(0, 7)} · updated ${data.updated_utc}`;
     $('top-badges').innerHTML = [
+      `<a href="../index.html" class="pill" style="text-decoration:none;color:var(--text)">← Dashboard</a>`,
       `<span class="pill ${allHit50 ? 'emerald' : 'amber'}"><span class="dot"></span>${allHit50 ? 'ALL METRICS >= 50% TARGET MET' : 'OPTIMIZING'}</span>`,
       `<span class="pill cyan"><span class="dot"></span>${esc(source)}</span>`,
       `<span class="pill">${esc(wN.platform.python ? 'Py ' + wN.platform.python : '')} · ${esc(wN.platform.node || '')}</span>`
