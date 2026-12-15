@@ -286,3 +286,210 @@
   });
   $('pickclear').addEventListener('click', function () { sel = {}; renderPicks(); });
 })();
+
+// ---------- theme toggle (light / dark; remembers the choice, defaults to the OS setting) ----------
+(function () {
+  'use strict';
+  var KEY = 'gb-theme', root = document.documentElement;
+  var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function stored() { try { var v = localStorage.getItem(KEY); return v === 'light' || v === 'dark' ? v : null; } catch (e) { return null; } }
+  function eff() { return stored() || (mq && mq.matches ? 'dark' : 'light'); }
+  var btn = document.createElement('button');
+  btn.id = 'themebtn'; btn.type = 'button';
+  function paint() {
+    var s = stored(), e = eff();
+    if (s) root.setAttribute('data-theme', s); else root.removeAttribute('data-theme');
+    btn.textContent = e === 'dark' ? '☀ Light' : '☾ Dark';
+    btn.setAttribute('aria-label', 'Switch to ' + (e === 'dark' ? 'light' : 'dark') + ' theme');
+    btn.title = s ? 'Theme saved on this device' : 'Following your device setting';
+  }
+  btn.addEventListener('click', function () { var n = eff() === 'dark' ? 'light' : 'dark'; try { localStorage.setItem(KEY, n); } catch (e) {} paint(); });
+  if (mq && mq.addEventListener) mq.addEventListener('change', paint);
+  var h1 = document.querySelector('header h1'); if (h1) h1.appendChild(btn);
+  paint();
+})();
+
+// ---------- charts (inline SVG, no libraries, no external requests beyond the page's own data/ files) ----------
+(function () {
+  'use strict';
+  var NS = 'data/';
+  var MON = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function money(v, nd) { nd = nd == null ? 2 : nd; return (v < 0 ? '−' : v > 0 ? '+' : '') + '$' + Math.abs(v).toFixed(nd).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function axisMoney(v) { return (v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString('en-US'); }
+  function cls(v) { return v > 0 ? 'pos' : v < 0 ? 'neg' : ''; }
+  function niceTicks(lo, hi, n) {
+    if (hi === lo) { hi = lo + 1; }
+    var raw = (hi - lo) / n, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), f = raw / mag;
+    var step = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag, a = Math.floor(lo / step) * step, b = Math.ceil(hi / step) * step, t = [];
+    for (var v = a; v <= b + step / 2; v += step) t.push(Math.round(v / step) * step);
+    return t;
+  }
+  function stamp(made, year, month0) {
+    var m = /^([A-Za-z]{3})\s+(\d+)\s+(\d+):(\d+)\s*(am|pm)$/i.exec(made || ''); if (!m || !(m[1] in MON)) return null;
+    var h = parseInt(m[3], 10) % 12 + (m[5].toLowerCase() === 'pm' ? 12 : 0), mo = MON[m[1]], y = mo > month0 ? year - 1 : year;
+    return { t: Date.UTC(y, mo, parseInt(m[2], 10), h, parseInt(m[4], 10)), day: m[1] + ' ' + parseInt(m[2], 10), dayT: Date.UTC(y, mo, parseInt(m[2], 10)) };
+  }
+  function width(host) { return Math.max(280, Math.floor(host.clientWidth || host.parentNode.clientWidth || 360)); }
+
+  // line chart: pts [{x,y,tip}], opts {xl:[{x,label}], h}
+  function lineChart(host, pts, o) {
+    var W = width(host), H = o.h || 200, L = 52, R = 14, T = 12, B = 24, ys = pts.map(function (p) { return p.y; }).concat([0]);
+    var tk = niceTicks(Math.min.apply(null, ys), Math.max.apply(null, ys), 4), y0 = tk[0], y1 = tk[tk.length - 1];
+    var xs = pts.map(function (p) { return p.x; }), x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs); if (x1 === x0) x1 = x0 + 1;
+    var X = function (x) { return L + (x - x0) / (x1 - x0) * (W - L - R); }, Y = function (y) { return T + (y1 - y) / (y1 - y0) * (H - T - B); };
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.label) + '">';
+    tk.forEach(function (v) { s += '<line class="ch-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/><text class="ch-t" x="' + (L - 6) + '" y="' + (Y(v) + 3.5).toFixed(1) + '" text-anchor="end">' + o.yfmt(v) + '</text>'; });
+    s += '<line class="ch-zero" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '"/>';
+    var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p.x).toFixed(1) + ' ' + Y(p.y).toFixed(1); }).join('');
+    if (pts.length > 1) s += '<path class="ch-area" d="' + d + 'L' + X(pts[pts.length - 1].x).toFixed(1) + ' ' + Y(0).toFixed(1) + 'L' + X(pts[0].x).toFixed(1) + ' ' + Y(0).toFixed(1) + 'Z"/>';
+    s += '<path class="ch-line" d="' + d + '"/>';
+    if (pts.length <= 80) pts.forEach(function (p) { s += '<circle class="ch-dot" r="3.5" cx="' + X(p.x).toFixed(1) + '" cy="' + Y(p.y).toFixed(1) + '"><title>' + esc(p.tip) + '</title></circle>'; });
+    var lp = pts[pts.length - 1], lx = X(lp.x), ly = Y(lp.y);
+    s += '<circle class="ch-dot" r="4.5" cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '"><title>' + esc(lp.tip) + '</title></circle>';
+    s += '<text class="ch-tb" x="' + (lx - 8).toFixed(1) + '" y="' + (ly + ((pts.length > 1 ? pts[pts.length - 2].y : lp.y) < lp.y ? -9 : 17)).toFixed(1) + '" text-anchor="end">' + esc(o.yfmt(lp.y, true)) + '</text>';
+    (o.xl || []).forEach(function (l, i, a) { s += '<text class="ch-t" x="' + X(l.x).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="' + (i === 0 ? 'start' : i === a.length - 1 ? 'end' : 'middle') + '">' + esc(l.label) + '</text>'; });
+    host.innerHTML = s + '</svg>';
+  }
+
+  // vertical bars: bars [{label, sub, v, tip}], opts {yfmt, valfmt}
+  function vbars(host, bars, o) {
+    var W = width(host), H = o.h || 200, L = 52, R = 10, T = 14, B = bars.some(function (b) { return b.sub; }) ? 40 : 26;
+    var vs = bars.map(function (b) { return b.v; }).concat([0]), tk = niceTicks(Math.min.apply(null, vs), Math.max.apply(null, vs), 4), y0 = tk[0], y1 = tk[tk.length - 1];
+    var Y = function (y) { return T + (y1 - y) / (y1 - y0) * (H - T - B); }, slot = (W - L - R) / bars.length, bw = Math.max(3, Math.min(46, slot * 0.68));
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.label) + '">';
+    tk.forEach(function (v) { s += '<line class="ch-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/><text class="ch-t" x="' + (L - 6) + '" y="' + (Y(v) + 3.5).toFixed(1) + '" text-anchor="end">' + o.yfmt(v) + '</text>'; });
+    var maxLen = Math.max.apply(null, bars.map(function (b) { return String(b.label).length; })), every = Math.max(1, Math.ceil(maxLen * 6.4 / slot));
+    bars.forEach(function (b, i) {
+      var cx = L + slot * (i + .5), top = Y(Math.max(b.v, 0)), h = Math.max(Math.abs(Y(b.v) - Y(0)), b.v === 0 ? 0 : 1.5);
+      s += '<rect class="' + (b.v > 0 ? 'ch-pos' : b.v < 0 ? 'ch-neg' : 'ch-neu') + '" x="' + (cx - bw / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2"><title>' + esc(b.tip) + '</title></rect>';
+      if (slot >= 34 || bars.length <= 8) s += '<text class="ch-tb" x="' + cx.toFixed(1) + '" y="' + (b.v >= 0 ? top - 4 : top + h + 11).toFixed(1) + '" text-anchor="middle">' + esc(o.valfmt(b.v)) + '</text>';
+      if (i % every === 0 || i === bars.length - 1 && every === 1) {
+        s += '<text class="ch-t" x="' + cx.toFixed(1) + '" y="' + (H - (b.sub ? 20 : 8)) + '" text-anchor="middle">' + esc(b.label) + '</text>';
+        if (b.sub) s += '<text class="ch-t" x="' + cx.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(b.sub) + '</text>';
+      }
+    });
+    s += '<line class="ch-axis" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '"/>';
+    host.innerHTML = s + '</svg>';
+  }
+
+  // horizontal bars: rows [{label, bars:[{v (0..1), cls, text, tip}]}], opts {gate:true}
+  function hbars(host, rows, o) {
+    var W = width(host), narrow = W < 420, LW = narrow ? 104 : 132, RW = narrow ? 92 : 112, per = rows[0].bars.length, bh = per > 1 ? 11 : 14, gap = 5, rh = per * bh + (per - 1) * 2 + gap + 8, T = 6, H = T + rows.length * rh + 4;
+    var tw = W - LW - RW, s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.label) + '">';
+    rows.forEach(function (r, i) {
+      var y = T + i * rh;
+      s += '<text class="ch-tb" x="' + (LW - 8) + '" y="' + (y + (per * bh + (per - 1) * 2) / 2 + 4).toFixed(1) + '" text-anchor="end">' + esc(r.label) + '</text>';
+      r.bars.forEach(function (b, j) {
+        var by = y + j * (bh + 2), w = Math.max(2, Math.min(1, b.v) * tw);
+        s += '<rect class="ch-track" x="' + LW + '" y="' + by + '" width="' + tw + '" height="' + bh + '" rx="2"/><rect class="' + b.cls + '" x="' + LW + '" y="' + by + '" width="' + w.toFixed(1) + '" height="' + bh + '" rx="2"><title>' + esc(b.tip || b.text) + '</title></rect>';
+        s += '<text class="ch-t" x="' + (LW + tw + 8) + '" y="' + (by + bh - 2) + '">' + esc(b.text) + '</text>';
+      });
+    });
+    if (o.gate) s += '<line class="ch-gate" x1="' + (LW + tw) + '" x2="' + (LW + tw) + '" y1="0" y2="' + (H - 2) + '"/>';
+    host.innerHTML = s + '</svg>';
+  }
+
+  // ---- data ----
+  function getJSON(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }); }
+  function tablesIn(sections) {
+    var out = []; sections.forEach(function (s) { var d = new DOMParser().parseFromString(s.html, 'text/html'); [].slice.call(d.querySelectorAll('table')).forEach(function (t) { out.push(t); }); }); return out;
+  }
+  function txt(c) { return (c.textContent || '').replace(/\s+/g, ' ').trim(); }
+  function headOf(t) { var th = t.querySelector('th'); return th ? txt(th) : ''; }
+  function rowsOf(t) { return [].slice.call(t.querySelectorAll('tbody tr')).map(function (tr) { return [].slice.call(tr.children).map(txt); }); }
+  function ratio(s) { var m = /(\d[\d,]*)\s*\/\s*(\d[\d,]*)/.exec(s || ''); return m ? [parseInt(m[1].replace(/,/g, ''), 10), parseInt(m[2].replace(/,/g, ''), 10)] : null; }
+  function rate(s) { var m = /(\d+)%\s*\((\d[\d,]*)\/(\d[\d,]*)\)/.exec(s || ''); return m ? { pct: +m[1], k: +m[2].replace(/,/g, ''), n: +m[3].replace(/,/g, '') } : null; }
+
+  function sportsPicks(led) {
+    var gen = new Date(led.meta.generated_utc), yr = gen.getUTCFullYear(), mo = gen.getUTCMonth(), out = [];
+    led.P.forEach(function (p) {
+      if (p[5] !== 'W' && p[5] !== 'L' && p[5] !== 'P') return;
+      var st = stamp(p[2], yr, mo); if (!st) return;
+      out.push({ f: led.F[p[0]], lg: (led.G[p[1]] || [])[1] || '?', t: st.t, day: st.day, dayT: st.dayT, r: p[5], pnl: +p[6] });
+    });
+    out.sort(function (a, b) { return a.t - b.t; });
+    return out;
+  }
+  function wlp(a) { var w = 0, l = 0, p = 0; a.forEach(function (x) { if (x.r === 'W') w++; else if (x.r === 'L') l++; else p++; }); return w + '-' + l + (p ? '-' + p : ''); }
+  function dshort(t) { var d = new Date(t); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); }
+
+  var CHARTS = [], LEDGER = null, BOX = null;
+  function card(id, title, cap) { return '<div class="chart" id="' + id + '"><h3>' + esc(title) + '</h3><p class="muted cap">' + cap + '</p><div class="legendhost"></div><div class="body"></div><p class="sum"></p></div>'; }
+  var sec = document.createElement('section'); sec.id = 'charts';
+  sec.innerHTML = '<h2>Charts <span class="sub">paper results at a glance · losses shown as they are</span></h2><div class="chgrid">' +
+    card('c-gates', 'How close is each bot to being trusted?', 'Progress toward the review gates stated in the track record below. The vertical line is the gate. Nothing here changes any trading rule.') +
+    card('c-calls', "How often Crypto Captain's 15-minute calls were right", 'Long/short is right only if price moved more than 0.25% its way (about one round trip of fees); flat is right if price stayed within ±0.25%. The always-flat row is the baseline to beat.') +
+    card('c-kline', "Kyle's own picks: running paper P&L", '$10 flat per pick at the Polymarket price, graded picks only, oldest to newest. Sports Captain-seeded locks are not included.') +
+    card('c-kday', "Kyle's paper P&L by day", 'Each bar is one day of graded picks (most recent days shown).') +
+    card('c-klg', "Kyle's paper P&L by league", 'Net result per league, with the W-L record under each name.') +
+    card('c-crowd', 'Backing every tracked bettor: running P&L', '$10 flat on every graded pick from every tracked source, by day. This is the crowd baseline, not a strategy Kyle bets.') +
+    '</div><p class="muted chnote">Not charted: paper book balances over time (long book, short book, Captain v3). The built data holds only today’s balance table, not a daily series, so no line is drawn rather than inventing one. All charts read <a href="data/sports/ledger.json">ledger.json</a> and <a href="data/crypto/box_summary.json">box_summary.json</a>; hover a point or bar for its value.</p>';
+  var now = document.getElementById('now'); if (now && now.parentNode) now.parentNode.insertBefore(sec, now.nextSibling); else document.querySelector('main').appendChild(sec);
+  var nav = document.querySelector('header nav');
+  if (nav) { var a = document.createElement('a'); a.href = '#charts'; a.textContent = 'Charts'; nav.insertBefore(a, nav.children[1] || null); }
+  function put(id, fn) { var el = document.getElementById(id); try { fn(el, el.querySelector('.body'), el.querySelector('.sum'), el.querySelector('.legendhost')); } catch (e) { el.querySelector('.body').innerHTML = '<p class="muted">Chart unavailable: ' + esc(e.message) + '</p>'; } }
+  function legend(items) { return '<div class="chlegend">' + items.map(function (i) { return '<span><i style="background:' + i[1] + '"></i>' + esc(i[0]) + '</span>'; }).join('') + '</div>'; }
+
+  function draw() {
+    if (BOX) {
+      var tabs = tablesIn(BOX.sections);
+      put('c-gates', function (el, body, sum) {
+        var rows = [], coin = tabs.filter(function (t) { return headOf(t) === 'Coin'; })[0], meas = tabs.filter(function (t) { return headOf(t) === 'Measure'; })[0];
+        function add(label, r, what) { if (!r) return; var done = r[0] >= r[1], f = r[1] ? r[0] / r[1] : 0; rows.push({ label: label, bars: [{ v: Math.min(f, 1), cls: done ? 'ch-pos' : 'ch-amber', text: r[0].toLocaleString('en-US') + ' / ' + r[1] + (done ? ' ✓' : ' · ' + Math.round(f * 100) + '%'), tip: label + ': ' + r[0] + ' of ' + r[1] + ' ' + what }] }); }
+        if (coin) rowsOf(coin).forEach(function (c) { add(c[0] + ' forecasts', ratio(c[1]), 'graded forecasts'); });
+        if (coin) rowsOf(coin).forEach(function (c) { add(c[0] + ' days', ratio(c[2]), 'trading days'); });
+        if (meas) rowsOf(meas).forEach(function (c) { add('v3 ' + c[0].toLowerCase(), ratio(c[1]), c[0].toLowerCase()); });
+        if (!rows.length) throw new Error('gate table not found');
+        hbars(body, rows, { label: 'Progress toward review gates', gate: true });
+        sum.innerHTML = '<span class="muted">Green = gate met; amber = still short. Math-momentum needs both forecasts and days per coin.</span>';
+      });
+      put('c-calls', function (el, body, sum, lh) {
+        var t = tabs.filter(function (x) { return headOf(x) === 'Call'; })[0]; if (!t) throw new Error('call table not found');
+        var want = ['Called long', 'Called short', 'Called flat', 'All calls', 'Always say flat (baseline)'], R = rowsOf(t), rows = [];
+        want.forEach(function (w) {
+          var r = R.filter(function (x) { return x[0] === w; })[0]; if (!r) return; var a = rate(r[1]), b = rate(r[2]); if (!a || !b) return;
+          rows.push({ label: w.replace(' (baseline)', ''), bars: [{ v: a.pct / 100, cls: 'ch-a', text: a.pct + '% of ' + a.n.toLocaleString('en-US'), tip: w + ' · right after 1 hour: ' + a.k + '/' + a.n }, { v: b.pct / 100, cls: 'ch-b', text: b.pct + '% of ' + b.n.toLocaleString('en-US'), tip: w + ' · right by 12:00 close: ' + b.k + '/' + b.n }] });
+        });
+        if (!rows.length) throw new Error('no call rows');
+        lh.innerHTML = legend([['Right after 1 hour', 'var(--accent)'], ['Right by 12:00 close', 'var(--violet)']]);
+        hbars(body, rows, { label: 'Share of calls that were right' });
+        var all = rows.filter(function (r) { return r.label === 'All calls'; })[0], base = rows.filter(function (r) { return /Always/.test(r.label); })[0];
+        if (all && base) sum.innerHTML = 'All calls ' + all.bars[0].text.split(' ')[0] + ' / ' + all.bars[1].text.split(' ')[0] + ' vs always-flat ' + base.bars[0].text.split(' ')[0] + ' / ' + base.bars[1].text.split(' ')[0] + ' (1 hour / close)';
+      });
+    } else ['c-gates', 'c-calls'].forEach(function (id) { document.querySelector('#' + id + ' .body').innerHTML = '<p class="muted">Could not load box_summary.json. Open the page over http(s), not from a file.</p>'; });
+    if (LEDGER) {
+      var all = sportsPicks(LEDGER), mine = all.filter(function (p) { return p.f[1] === 'kyle'; });
+      put('c-kline', function (el, body, sum) {
+        if (!mine.length) throw new Error('no graded picks'); var c = 0, n = 0;
+        var pts = mine.map(function (p) { c += p.pnl; n++; return { x: n, y: +c.toFixed(2), tip: '#' + n + ' · ' + p.day + ' · ' + p.lg.toUpperCase() + ' · ' + (p.r === 'W' ? 'win' : p.r === 'L' ? 'loss' : 'push') + ' ' + money(p.pnl) + ' · running ' + money(c) }; });
+        pts.unshift({ x: 0, y: 0, tip: 'Start' });
+        lineChart(body, pts, { label: "Kyle's running paper P&L", yfmt: function (v, last) { return last ? money(v) : axisMoney(v); }, xl: [{ x: 0, label: 'start' }, { x: n, label: 'pick ' + n + ' · ' + mine[n - 1].day }] });
+        sum.innerHTML = wlp(mine) + ' over ' + n + ' graded · <span class="' + cls(c) + '">' + money(c) + '</span> · ROI <span class="' + cls(c) + '">' + (c / (n * 10) * 100).toFixed(1) + '%</span>';
+      });
+      put('c-kday', function (el, body, sum) {
+        var by = {}, order = []; mine.forEach(function (p) { if (!by[p.dayT]) { by[p.dayT] = []; order.push(p.dayT); } by[p.dayT].push(p); });
+        order.sort(function (a, b) { return a - b; }); var shown = order.slice(-21);
+        vbars(body, shown.map(function (k) { var v = +by[k].reduce(function (s, p) { return s + p.pnl; }, 0).toFixed(2); return { label: by[k][0].day, v: v, tip: by[k][0].day + ': ' + wlp(by[k]) + ', ' + money(v) }; }), { label: "Kyle's daily paper P&L", yfmt: axisMoney, valfmt: function (v) { return money(v, 0); } });
+        var up = shown.filter(function (k) { return by[k].reduce(function (s, p) { return s + p.pnl; }, 0) > 0; }).length;
+        sum.innerHTML = up + ' green day' + (up === 1 ? '' : 's') + ' of ' + shown.length + ' shown' + (order.length > shown.length ? ' (latest ' + shown.length + ' of ' + order.length + ' pick days)' : '');
+      });
+      put('c-klg', function (el, body, sum) {
+        var by = {}; mine.forEach(function (p) { (by[p.lg] = by[p.lg] || []).push(p); });
+        var bars = Object.keys(by).map(function (k) { var v = +by[k].reduce(function (s, p) { return s + p.pnl; }, 0).toFixed(2); return { label: k.toUpperCase(), sub: wlp(by[k]), v: v, tip: k.toUpperCase() + ': ' + wlp(by[k]) + ', ' + money(v) }; }).sort(function (a, b) { return b.v - a.v; });
+        if (!bars.length) throw new Error('no graded picks');
+        vbars(body, bars, { label: "Kyle's paper P&L by league", yfmt: axisMoney, valfmt: function (v) { return money(v, 0); } });
+        var worst = bars[bars.length - 1], best = bars[0]; sum.innerHTML = 'Best ' + best.label + ' <span class="' + cls(best.v) + '">' + money(best.v) + '</span> · worst ' + worst.label + ' <span class="' + cls(worst.v) + '">' + money(worst.v) + '</span>';
+      });
+      put('c-crowd', function (el, body, sum) {
+        var by = {}, order = [], n = 0, net = 0; all.forEach(function (p) { if (!(p.dayT in by)) { by[p.dayT] = 0; order.push(p.dayT); } by[p.dayT] += p.pnl; n++; net += p.pnl; });
+        order.sort(function (a, b) { return a - b; }); var c = 0;
+        var pts = order.map(function (k) { c += by[k]; return { x: k, y: +c.toFixed(2), tip: dshort(k) + ' · day ' + money(by[k]) + ' · running ' + money(c) }; });
+        lineChart(body, pts, { label: 'Running P&L backing every tracked bettor', yfmt: function (v, last) { return last ? money(v, 0) : axisMoney(v); }, xl: [{ x: order[0], label: dshort(order[0]) }, { x: order[order.length - 1], label: dshort(order[order.length - 1]) }] });
+        sum.innerHTML = n.toLocaleString('en-US') + ' graded picks · ' + wlp(all) + ' · <span class="' + cls(net) + '">' + money(net) + '</span> · ROI <span class="' + cls(net) + '">' + (net / (n * 10) * 100).toFixed(1) + '%</span>';
+      });
+    } else ['c-kline', 'c-kday', 'c-klg', 'c-crowd'].forEach(function (id) { document.querySelector('#' + id + ' .body').innerHTML = '<p class="muted">Could not load ledger.json. Open the page over http(s), not from a file.</p>'; });
+  }
+  var tmr; window.addEventListener('resize', function () { clearTimeout(tmr); tmr = setTimeout(draw, 150); });
+  Promise.all([getJSON(NS + 'sports/ledger.json').catch(function () { return null; }), getJSON(NS + 'crypto/box_summary.json').catch(function () { return null; })]).then(function (r) { LEDGER = r[0]; BOX = r[1]; draw(); });
+})();
