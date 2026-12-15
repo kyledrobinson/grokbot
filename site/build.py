@@ -8,7 +8,6 @@ Reads only: the newest official record in captain-v3/research/math_momentum/reco
 and (to verify Kyle's record) /workspace/sports-picks/picks.jsonl. Writes only: index.html, data/site/build.json.
 Never writes under captain-v3/. Stdlib only, no network."""
 import datetime as dt, glob, hashlib, html, json, math, os, re, shutil, subprocess, sys, tempfile
-from html.parser import HTMLParser
 
 
 class _EasternTZ(dt.tzinfo):
@@ -649,37 +648,50 @@ Built {now.astimezone(ET).strftime("%a %b %-d, %Y %-I:%M %p ET")} from <a href="
     return 0
 
 
-class _P(HTMLParser):
-    VOID = {"meta", "br", "input", "img", "link", "hr"}
+_VOID_TAGS = frozenset({"meta", "br", "input", "img", "link", "hr"})
+_STRIP_RAW_RE = re.compile(r"(<(?:script|style)\b[^>]*>).*?(</(?:script|style)>)", re.S | re.I)
+_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
+_TAG_RE = re.compile(r"<(/?)([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>")
+_ID_ATTR_RE = re.compile(r"""(?<![\w:-])id=(?:"([^"]*)"|'([^']*)')""")
+_HREF_ATTR_RE = re.compile(r"""(?<![\w:-])href=(?:"([^"]*)"|'([^']*)')""")
 
-    def __init__(self):
-        super().__init__(); self.stack, self.ids, self.hrefs, self.err = [], [], [], []
 
-    def handle_starttag(self, tag, attrs):
-        a = dict(attrs)
-        if "id" in a: self.ids.append(a["id"])
-        if tag == "a" and "href" in a: self.hrefs.append(a["href"])
-        if tag not in self.VOID: self.stack.append(tag)
-
-    def handle_endtag(self, tag):
-        if tag in self.VOID: return
-        if not self.stack or self.stack[-1] != tag: self.err.append(f"unbalanced </{tag}> (open: {self.stack[-3:]})")
-        else: self.stack.pop()
+def _attr(m):
+    return html.unescape(m.group(1) if m.group(1) is not None else m.group(2))
 
 
 def validate(page):
-    p = _P(); p.feed(page)
-    issues = list(p.err[:5]) + [f"unclosed <{t}>" for t in p.stack]
-    dup = sorted({i for i in p.ids if p.ids.count(i) > 1})
-    if dup: issues.append(f"duplicate ids {dup}")
+    """Same checks as the old HTMLParser-based validator (balanced tags, ids, links, anchors, root-absolute and http:// refs), done with
+    precompiled regexes over the page with script/style bodies and comments stripped."""
+    stripped = _COMMENT_RE.sub("", _STRIP_RAW_RE.sub(r"\1\2", page))
+    stack, err, ids, hrefs = [], [], [], []
+    for m in _TAG_RE.finditer(stripped):
+        closing, tag, attrs = m.group(1), m.group(2).lower(), m.group(3)
+        if closing:
+            if tag in _VOID_TAGS: continue
+            if not stack or stack[-1] != tag: err.append(f"unbalanced </{tag}> (open: {stack[-3:]})")
+            else: stack.pop()
+            continue
+        if attrs:
+            im = _ID_ATTR_RE.search(attrs)
+            if im: ids.append(_attr(im))
+            if tag == "a":
+                hm = _HREF_ATTR_RE.search(attrs)
+                if hm: hrefs.append(_attr(hm))
+        if tag not in _VOID_TAGS and not attrs.rstrip().endswith("/"): stack.append(tag)
+    issues = list(err[:5]) + [f"unclosed <{t}>" for t in stack]
+    seen, dup = set(), set()
+    for i in ids:
+        (dup if i in seen else seen).add(i)
+    if dup: issues.append(f"duplicate ids {sorted(dup)}")
     local, ext, anchors = set(), set(), set()
-    for h in p.hrefs:
+    for h in hrefs:
         if h.startswith("#"): anchors.add(h[1:])
         elif h.startswith("mailto:"): pass
         elif re.match(r"https?://", h): ext.add(h)
         else: local.add(h.split("#")[0])
     for a in anchors:
-        if a not in p.ids: issues.append(f"anchor #{a} has no target")
+        if a not in seen: issues.append(f"anchor #{a} has no target")
     for l in local:
         if l.startswith("/"): issues.append(f"root-absolute link {l} breaks under /grokbot/")
         if l != "data/site/build.json" and not os.path.exists(os.path.join(ROOT, l)): issues.append(f"missing local file {l}")
@@ -700,7 +712,7 @@ def validate(page):
         json.loads(re.search(r'id="gb-data">(.*?)</script>', page, re.S).group(1).replace("<\\/", "</"))
     except Exception as e:
         issues.append(f"embedded data not valid JSON: {e}")
-    return {"ok": not issues, "issues": issues, "ids": len(p.ids), "anchors_checked": len(anchors), "local_links_checked": sorted(local), "external_links": len(ext),
+    return {"ok": not issues, "issues": issues, "ids": len(ids), "anchors_checked": len(anchors), "local_links_checked": sorted(local), "external_links": len(ext),
             "repo_links_checked": sum(1 for h in ext if h.startswith(REPO)), "js_syntax_ok": js_ok, "has_viewport_meta": 'name="viewport"' in page,
             "relative_urls_only": not re.search(r'(src|href)="/(?!/)', page), "tables_scroll_wrapped": page.count("<table") == page.count('<div class="tw"><table') }
 
