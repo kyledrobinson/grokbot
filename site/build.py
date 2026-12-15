@@ -361,26 +361,60 @@ BET_HEAD = [("#", "n"), ("Bettor", ""), ("Graded", "n"), ("W-L", "n"), ("Win", "
             ("Fade W-L · ROI", "n hide-s"), ("Verdict", ""), ("Sports", "hide-s"), ("Last", "n hide-s")]
 
 
-def v3_changes():
+_MM_REC_RE = re.compile(r"^\?\? captain-v3/research/math_momentum/records/MM-[0-9]{8}-[0-9]{4}-v[0-9.]+\.json$")
+_GIT_ENV = {**os.environ, "GIT_OPTIONAL_LOCKS": "0"}
+
+
+def _v3_filter(status_text):
     """Working-tree changes under captain-v3/, ignoring new official MM-*.json records synced from the box (they are additions, not edits)."""
+    return [line for line in status_text.splitlines() if not _MM_REC_RE.match(line)]
+
+
+def v3_changes():
+    return _v3_filter(git("status", "--porcelain", "--", "captain-v3"))
+
+
+def _start_git_info():
+    """Launch the two git calls main() needs (HEAD commit, captain-v3 dirty check) concurrently so they overlap with the data loading."""
+    procs = []
+    for args in (("rev-parse", "HEAD"), ("status", "--porcelain", "--", "captain-v3")):
+        try:
+            procs.append(subprocess.Popen(("git",) + args, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=_GIT_ENV))
+        except Exception:
+            procs.append(None)
+    return procs
+
+
+def _finish_git_info(procs):
+    """Same results as git("rev-parse", "HEAD") and v3_changes(); falls back to the synchronous calls if a subprocess failed."""
     out = []
-    for line in git("status", "--porcelain", "--", "captain-v3").splitlines():
-        if re.match(r"^\?\? captain-v3/research/math_momentum/records/MM-[0-9]{8}-[0-9]{4}-v[0-9.]+\.json$", line):
-            continue
-        out.append(line)
-    return out
+    for p in procs:
+        text = None
+        if p is not None:
+            try:
+                text = p.communicate(timeout=20)[0].strip()
+                if p.returncode != 0:
+                    text = None
+            except Exception:
+                try: p.kill()
+                except Exception: pass
+                text = None
+        out.append(text)
+    commit = out[0] if out[0] is not None else git("rev-parse", "HEAD")
+    dirty = _v3_filter(out[1]) if out[1] is not None else v3_changes()
+    return commit, dirty
 
 
 def main():
     now = dt.datetime.now(UTC)
+    git_procs = _start_git_info()
     cfg = jl("captain-v3/config/math-momentum-v1.0.1.json")
     C = crypto(cfg)
     r = C["record"]
     box = jl("data/crypto/box_summary.json")
     S = sports()
     up = S["up"]
-    commit = git("rev-parse", "HEAD")
-    v3_dirty = v3_changes()
+    commit, v3_dirty = _finish_git_info(git_procs)
     v3_hash = sha(rd("captain-v3/config/strategy-v3.1.1.json"))
     calls = {g["id"]: board_call(g, now) for g in S["games"]}
 
