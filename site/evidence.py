@@ -1,5 +1,7 @@
 """Offline diagnostics for the paper dashboard. No orders, writes or API calls."""
 import datetime as dt
+import direction
+import quote_health
 import json
 import math
 import random
@@ -13,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RECORDS = ROOT / 'captain-v3/research/math_momentum/records'
 ET = ZoneInfo('America/Toronto')
 BLOCK = dt.timedelta(minutes=15)
-QUOTE_SECONDS = 60
+QUOTE_SECONDS = quote_health.MAX_AGE
 COINS = ('BTC', 'ETH', 'SOL')
 
 
@@ -24,11 +26,7 @@ def stamp(s):
     return t
 
 
-def quote_ok(q, when):
-    try:
-        return q['status'] == 'LIVE' and 0 <= (when - stamp(q['quoted_at'])).total_seconds() <= QUOTE_SECONDS
-    except (AttributeError, TypeError, ValueError, KeyError):
-        return False
+quote_ok = quote_health.fresh
 
 
 def paired(rows):
@@ -84,6 +82,7 @@ def crypto(records, db=None):
             raise ValueError('duplicate cutoff')
         runs[t] = r
     scores, delay, diagnostic = defaultdict(list), [], []
+    forecasts = []
     risk_bands = defaultdict(list)
     counts = Counter()
     gates = Counter()
@@ -142,6 +141,12 @@ def crypto(records, db=None):
             sign = 1 if p[0] > p[2] else -1
             move = minute_return(db, m, made) if db is not None else (
                 later/end-1 if later and end else None)
+            available = None
+            if db is None and move is not None:
+                available = max(stamp(nxt['created_ts']), stamp(after['created_ts']))
+            row = direction.make_row(day, t, r, m, made, 1-p[1], p[0], p[2], move, available)
+            if row:
+                forecasts.append(row)
             if move is not None:
                 breakout = abs(math.log1p(move)) > .0025
                 group = 'Under 25%' if 1-p[1]<.25 else '25–49.99%' if 1-p[1]<.5 else '50% or more'
@@ -174,7 +179,9 @@ def crypto(records, db=None):
                 costs.append(dict(coin=m, side=side, quote=q.get('quoted_at'), status=q.get('status'),
                                   gross=(a['ev_'+side+'_net']+c['total_stressed'])/c['notional_usd']*1e4,
                                   hurdle=c['total_stressed']/c['notional_usd']*1e4))
-    return dict(counts=dict(counts), failures=dict(gates), days=by_day, n=len(runs),
+    return dict(direction=direction.evaluate(forecasts, paired, db is not None,
+                                          (latest['config_hash'], latest['code_hash'])),
+                health=quote_health.audit(runs), counts=dict(counts), failures=dict(gates), days=by_day, n=len(runs),
                 excluded=len(records)-len(runs), delay=median(delay), created=latest['created_ts'],
                 scores={k:paired(scores[k]) for k in ('three','move','direction','laterMove','laterDirection','hourControl')},
                 bands=[dict(label=key,n=len(risk_bands[key]),pred=mean(x[0] for x in risk_bands[key]),

@@ -43,3 +43,13 @@ python3 site/evidence.py > /tmp/grokbot-review.json
 ```
 
 With an existing Captain database, add `--db /path/to/captain.db` to use the first minute boundary after creation instead of the next quarter hour. Keep the database and reports outside the repository. The regular page build still requires the independent picks log.
+
+## Direction and quote checks
+
+[Research handoff and results](site/DIRECTION.md) · [Paper replay](site/direction.py) · [Quote diagnostics](site/quote_health.py)
+
+The prediction review includes a forward comparison from December 15, 2026 on matching v1.0.1 records. Rebuild it with the commands above. Only the separate host check below calls the existing read-only adapter. It reports six statuses and returns nonzero if any check fails.
+
+```sh
+python3 site/quote_health.py
+```

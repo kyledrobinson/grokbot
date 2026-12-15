@@ -10,6 +10,7 @@ Never writes under captain-v3/. Stdlib only, no network."""
 import datetime as dt, glob, hashlib, html, json, math, os, re, shutil, subprocess, sys, tempfile
 from html.parser import HTMLParser
 import evidence
+import quote_health
 from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -346,10 +347,12 @@ def main():
     b_m, b_s, b_v = q0["market"], q0["side"].lower(), q0["ev_lcb"]
     quote = r["assets"][b_m]["quote_"+b_s] or {}
     end = r["assets"][b_m]["target_end_ts"]
+    quality = quote_health.inspect_side(r["assets"][b_m], b_m, b_s, evidence.stamp(r["created_ts"]))[0]
     # The box action is a historical research output, never a current trade instruction.
     crypto_now = (f'<div class="card"><div class="lab">Crypto · math-momentum shadow</div><div class="big wait">{"WAIT" if r["action"]=="WAIT" else "SHADOW ONLY"}</div>'
-                  f'<p id="crypto-health" data-end="{esc(end)}" data-quoted="{esc(quote.get("quoted_at") or "")}" data-status="{esc(quote.get("status"))}">'
+                  f'<p id="crypto-health" data-end="{esc(end)}" data-quoted="{esc(quote.get("quoted_at") or "") if quality == "verified" else ""}" data-status="{esc(quote.get("status"))}">'
                   f'{"Expired block" if now >= parse_z(end) else "Paper research only"} · {esc(quote.get("status"))} cost quote</p>'
+                  f'<p>Cost check at creation · {esc(quality)} · {review["crypto"]["health"]["latest"].get("verified", 0)}/6 sides verified</p>'
                   f'<p>Recorded {esc(r["action"])} · first in queue {esc(b_m)} {esc(b_s)} · historical cautious EV {money(b_v,3)}. '
                   f'Best cautious EV across all sides {money(C["best_lcb"][2],3)}.</p>'
                   f'<p class="muted">Block {et(r["cutoff_ts"])} · {age_span(r["cutoff_ts"], 15, now)} · research only</p></div>')
@@ -566,7 +569,7 @@ Built {now.astimezone(ET).strftime("%a %b %-d, %Y %-I:%M %p ET")} from <a href="
                            "price_snapshot_utc": price_ts, "consensus_utc": up["consensus_as_of_utc"], "schedule_snapshot_utc": S["sched_meta"]["fetched_utc"], "schedule_games": len(S["sched"])},
                 "inputs": {p: sha(open(os.path.join(ROOT, p), "rb").read()) for p in ["data/sports/ledger.json", "data/sports/upcoming.json", "data/sports/schedule_snapshot.psv",
                                                                                    "data/crypto/box_summary.json"]},
-                "review": {"runs": review["crypto"]["n"], "scores": review["crypto"]["scores"], "sports": review["sports"]["tests"], "pregame": review["sports"]["archived"]},
+                "review": {"quote_health": review["crypto"]["health"], "direction": review["crypto"]["direction"], "runs": review["crypto"]["n"], "scores": review["crypto"]["scores"], "sports": review["sports"]["tests"], "pregame": review["sports"]["archived"]},
                 "output": {"index_html_bytes": len(page.encode()), "index_html_sha256": sha(page)}, "validation": v}
     os.makedirs(os.path.join(ROOT, "data", "site"), exist_ok=True)
     with open(os.path.join(ROOT, "data/site/build.json"), "w", encoding="utf-8", newline="\n") as f:

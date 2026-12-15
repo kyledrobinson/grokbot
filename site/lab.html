@@ -48,13 +48,21 @@
 #evidence .metrics{grid-template-columns:1fr;gap:6px}#evidence .metric{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;gap:10px}#evidence .metric small{margin:0}#evidence .row{flex-wrap:wrap}#evidence button{font-size:14px;padding:7px 9px}#evidence{scroll-margin-top:145px}}
 </style>
 <div class="eyebrow">GROKBOT / PAPER RESEARCH</div>
-<h2>Where does the forecast help?</h2>
+<h2>Can GrokBot call the direction?</h2>
 <div class="rail" role="group" aria-label="Review">
 <button type="button" data-panel="perps" aria-pressed="true">Perpetuals</button>
 <button type="button" data-panel="leans" aria-pressed="false">Sports leans</button>
 <button type="button" data-panel="contracts" aria-pressed="false">Calls &amp; puts</button>
 </div>
 <div id="perps">
+<div class="note" id="date-range"></div><div id="phase2"></div>
+<div id="forward-review"></div>
+<details open><summary>Compare gross returns with verified costs</summary>
+<p>After ten training dates, gross, cost and after-cost averages use only windows with a verified quote for the chosen side. The last column shows what happened in the excluded windows. Costs are estimates at forecast creation, before the later window. Fills are unknown. The original tilt selects the more likely side. Momentum follows the last 15-minute return. Ridge learns from prior dates.</p>
+<label>Stressed cost multiplier<select id="stress-factor"><option value="0">1×</option><option value="1">1.5×</option><option value="2">2×</option></select></label>
+<div id="matched" aria-live="polite"></div></details>
+<details><summary>Compare direction models, BTC leads and one asset per block</summary><div id="direction-tests"></div></details>
+<details><summary>Original forecast scores and long/short sensitivity</summary>
 <div id="readout"></div>
 <h3>After the forecast was written</h3>
 <p id="replay-note"></p><div id="later"></div><h3>Long and short sensitivity</h3>
@@ -64,7 +72,7 @@
 </div>
 <div id="replay" aria-live="polite"></div>
 <p>Each observation forces a side using the larger of P(up) and P(down), even when range leads. This measures directional information. Positions can overlap. One basis point is 0.01%. Costs are a scenario, and the original WAIT decisions stand.</p>
-<details><summary>Inspect the latest costs and failed checks</summary><div id="audit"></div></details>
+<details><summary>Inspect the latest costs and failed checks</summary><div id="audit"></div></details></details>
 </div>
 <div id="leans" hidden>
 <div id="sporthead"></div>
@@ -124,6 +132,41 @@ document.querySelectorAll('#evidence [data-panel]').forEach(btn=>btn.onclick=()=
  $('method').hidden=btn.dataset.panel==='contracts';
 });
 const dates=Object.keys(c.days), a=c.scores;
+$('date-range').textContent=dates[0]+' → '+dates.at(-1)+' · '+c.n+' runs · BTC, ETH, SOL';
+const d=c.direction, h=c.health;
+const asBP=v=>Number.isFinite(v)?signed(v,2):'—';
+const rate=r=>pct(r.correct,r.breaks);
+const groups=d.bands;
+const strict=groups[2];
+const checks=Object.entries(h.latest).map(([k,v])=>esc(k[0].toUpperCase()+k.slice(1))+' · '+v+'/6').join(' · ');
+$('phase2').innerHTML='<h3>Does a bigger move make the side easier to call?</h3>'+
+ metrics([['Breakouts at ≥50% risk',pct(strict.breaks,strict.n),'cool'],['Correct side on those breaks',rate(strict),''],['Verified quotes · last run',(h.latest.verified||0)+'/6',h.latest.verified===6?'cool':'warm']])+
+ '<p>The replay uses the more likely side when the forecast meets each threshold. The 15-minute spot window starts '+(c.minute?'at the first full minute':'at the next quarter hour')+' after creation. A breakout means an absolute log return above 0.25%. Gross averages include quiet windows too.</p>'+
+ table(['Minimum risk','Windows','Breakouts','Side correct','Gross bp','95% interval'],groups.map(r=>[r.label,r.n,r.breaks,r.correct+' / '+r.breaks+' · '+rate(r),asBP(r.model),interval(r,2)]))+
+ '<p>The thresholds overlap. One basis point (bp) is 0.01%. WAIT earns zero in this comparison. All original decisions stand.</p>'+
+ '<div class="game"><div class="eyebrow warm">QUOTE HEALTH AT CREATION</div><h3>'+checks+'</h3><p>'+
+ h.emptyRuns+' consecutive runs without a verified side. Last run with a verified side '+(h.lastGood?date(h.lastGood):'unknown')+'.</p>'+
+ '<details><summary>Check failure counts across '+c.n+' runs</summary>'+
+ table(['Result','Sides'],Object.entries(h.counts).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[esc(k),v]))+
+ '<p>'+h.complete+' runs passed on all six sides. Each quote must be live and at most 60 seconds old, match the request, have a positive price and valid costs, and be within 1% of configured size. These checks apply to the research replay.</p></details></div>';
+const diagnosticTable=rows=>table(['Signal','Windows','Side on breaks','Gross bp','95% interval'],rows.map(r=>[esc(r.label),r.n,rate(r),asBP(r.model),interval(r,2)]));
+$('direction-tests').innerHTML='<h3>What worked on later dates?</h3><p>'+
+ (d.start?esc(d.start)+' to '+esc(d.end):'Waiting for more history')+' · After ten training dates, compare the original side, the sign of the previous 15-minute move and a ridge model trained on earlier dates. Zero signals abstain. Each row uses its own eligible windows. The BTC rows test a prior BTC move against a later ETH or SOL move.</p>'+
+ diagnosticTable([...d.tests,...d.cross])+
+ (d.slots?'<h3>One asset per block</h3><p>Choose the highest breakout probability before checking the outcome. Of '+d.slots+' blocks considered, missing prices and tied directions are skipped. No substitutions.</p>'+diagnosticTable(d.top):'');
+if(d.forward){
+ const f=d.forward;
+ $('forward-review').innerHTML='<h3>Forward check · from '+esc(f.start)+'</h3><p>One asset per block, minimum 50% breakout forecast. Compare the model and 15-minute momentum against WAIT at zero. '+
+ (f.slots?f.slots+' candidate blocks. After-cost estimates use verified sides only.</p>'+table(['Signal','Windows','Gross bp','Verified','After cost bp'],f.rows.map(r=>[esc(r.label),r.n,asBP(r.model),r.priced.n,asBP(r.stress[0])])):'No qualifying blocks in this snapshot yet.</p>');
+}
+function costPanel(){
+ const multiple=Number($('stress-factor').value);
+ const rows=[...d.tests,...d.cross,...d.top.map(r=>({...r,label:'One · '+r.label}))];
+ $('matched').innerHTML=table(['Signal','Verified','Gross bp','Cost bp','After cost bp','Unpriced gross bp'],rows.map(r=>[
+ esc(r.label),r.priced.n+' / '+r.n,asBP(r.priced.model),fmt(r.priced.control*[1,1.5,2][multiple]),asBP(r.stress[multiple]),asBP(r.unpriced)]));
+}
+$('stress-factor').onchange=costPanel;
+costPanel();
 const improves=r=>r.ci&&r.ci[1]<0;
 const finding=improves(a.laterMove)&&!improves(a.laterDirection)?'<p><strong class="cool">Movement is more predictable than direction.</strong> Over the later window, the model beat the frequency baseline on breakout risk. Direction remains unproven.</p>':'';
 $('readout').innerHTML='<div class="note">'+dates[0]+' → '+dates.at(-1)+' · '+c.n+' matching runs · '+dates.length+' dates · '+c.excluded+' other versions excluded</div>'+
