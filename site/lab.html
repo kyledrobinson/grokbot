@@ -1,0 +1,197 @@
+<section id="evidence" aria-label="GrokBot prediction review">
+<style>
+#evidence{--ink:#edf5fb;--muted:#adbfce;--mint:#75e7c7;--amber:#ffcb7b;--line:#334452;background:#101922;color:var(--ink);font:15px/1.5 system-ui,sans-serif;padding:clamp(15px,3vw,32px);border:0;border-radius:12px;font-variant-numeric:tabular-nums;scroll-margin-top:115px}
+#evidence *{box-sizing:border-box}
+#evidence h2{font-size:clamp(25px,4vw,36px);margin:4px 0 14px;letter-spacing:-.04em;line-height:1.15;color:var(--ink)}
+#evidence h3{font-size:18px;letter-spacing:-.02em;color:var(--ink);margin:18px 0 6px}
+#evidence .eyebrow{color:var(--mint);font:700 12px/1.4 ui-monospace,monospace;letter-spacing:.1em}
+#evidence p,#evidence small{color:var(--muted);font-size:14px;max-width:80ch;margin:8px 0 12px}
+#evidence .rail,#evidence .inputs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#evidence button,#evidence input,#evidence select{font:inherit;color:var(--ink);background:#192935;border:1px solid #506274;border-radius:6px;padding:8px 11px;max-width:100%;min-height:42px}
+#evidence button{cursor:pointer;font-weight:600}
+#evidence button[aria-pressed=true]{background:var(--mint);color:#10202a;border-color:var(--mint)}
+#evidence :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+#evidence .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+#evidence .metric,#evidence .game{padding:14px;border:1px solid var(--line);border-radius:9px;background:#17242f;overflow-wrap:anywhere}
+#evidence .metric b{display:block;font:600 clamp(22px,3vw,30px)/1.5 ui-monospace,monospace;letter-spacing:-.04em}
+#evidence .warm{color:var(--amber)}
+#evidence .cool{color:var(--mint)}
+#evidence .strip{display:flex;gap:2px;height:22px;margin:10px 0}
+#evidence .strip i{flex:1;background:#564731;border-radius:2px;position:relative}
+#evidence .strip span{display:block;position:absolute;inset:0 auto 0 0;background:var(--mint);border-radius:2px}
+#evidence .tw{overflow-x:auto}
+#evidence table{border-collapse:collapse;width:100%;font-size:14px}
+#evidence th,#evidence td{border:0;border-bottom:1px solid var(--line);padding:9px 10px 9px 0;background:transparent;white-space:nowrap;text-align:right;color:inherit}
+#evidence th{font-weight:500;color:var(--muted)}
+#evidence tr:hover{background:#1b2b37}
+#evidence th:first-child,#evidence td:first-child{text-align:left}
+#evidence summary{color:var(--mint);cursor:pointer;font-size:14px;font-weight:600}
+#evidence details{margin-top:15px;border-top:1px solid var(--line);padding:12px 0 0;background:transparent}
+#evidence label{font-size:14px;color:var(--muted);display:block}
+#evidence label input,#evidence select{display:block;margin-top:4px}
+#evidence input[type=number]{width:105px}
+#evidence #handles{width:100%}
+#evidence .game{margin:10px 0}
+#evidence .split{display:flex;gap:3px;height:7px;background:#334452;border-radius:6px;overflow:hidden;margin:10px 0}
+#evidence .split i{background:#75e7c7}
+#evidence .split i+i{background:#9eaafa}
+#evidence .row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+#evidence .note{font-size:13px;color:var(--muted)}
+#evidence [hidden]{display:none}
+@media(max-width:640px){
+#evidence thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+#evidence table,#evidence tbody,#evidence tr{display:block;width:100%}
+#evidence tr{border-bottom:1px solid var(--line);padding:8px 0}
+#evidence td{display:flex;justify-content:space-between;border:0;padding:2px 0;white-space:normal;gap:8px;overflow-wrap:anywhere}
+#evidence td:first-child{font-weight:700;color:var(--mint)}
+#evidence td:not(:first-child):before{content:attr(data-label);color:var(--muted);text-align:left}
+#evidence .metrics{grid-template-columns:1fr;gap:6px}#evidence .metric{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;gap:10px}#evidence .metric small{margin:0}#evidence .row{flex-wrap:wrap}#evidence button{font-size:14px;padding:7px 9px}#evidence{scroll-margin-top:145px}}
+</style>
+<div class="eyebrow">GROKBOT / PAPER RESEARCH</div>
+<h2>Where does the forecast help?</h2>
+<div class="rail" role="group" aria-label="Review">
+<button type="button" data-panel="perps" aria-pressed="true">Perpetuals</button>
+<button type="button" data-panel="leans" aria-pressed="false">Sports leans</button>
+<button type="button" data-panel="contracts" aria-pressed="false">Calls &amp; puts</button>
+</div>
+<div id="perps">
+<div id="readout"></div>
+<h3>After the forecast was written</h3>
+<p id="replay-note"></p><div id="later"></div><h3>Long and short sensitivity</h3>
+<div class="inputs">
+<label>Asset<select id="asset"><option>All</option><option>BTC</option><option>ETH</option><option>SOL</option></select></label>
+<label>Round trip, basis points<input id="friction" type="number" min="0" max="1000" step="1" value="35"></label>
+</div>
+<div id="replay" aria-live="polite"></div>
+<p>Each observation forces a side using the larger of P(up) and P(down), even when range leads. This measures directional information. Positions can overlap. One basis point is 0.01%. Costs are a scenario, and the original WAIT decisions stand.</p>
+<details><summary>Inspect the latest costs and failed checks</summary><div id="audit"></div></details>
+</div>
+<div id="leans" hidden>
+<div id="sporthead"></div>
+<label>Watchlist · paste @handles separated by spaces or commas<input id="handles" placeholder="All tracked accounts" autocomplete="off" spellcheck="false"></label>
+<div class="inputs">
+<label>Count<select id="filter"><option value="all">All tracked</option><option value="league">League specialists</option><option value="30">30+ same league</option></select></label>
+<label>League<select id="league"><option value="">All leagues</option></select></label>
+</div>
+<p id="listnote"></p><div id="matchups" aria-live="polite"></div>
+<h3>Did the votes improve the price estimate?</h3>
+<div id="snapshot-test"></div>
+<h3>Exploratory comparison from logged picks</h3>
+<div id="sportscores"></div>
+<p>Each game gets one score. The test nudges the estimated chance 3 percentage points toward a majority, capped at 1–99%. Crowd needs three voters. Specialists need two voters with at least 10 earlier same-league games each and a positive average result versus their prices. Ties sit out. The third row compares with nudging the favourite by the same amount, excluding even prices. The last compares with the original price only when the crowd favoured the underdog.</p>
+<p>This second benchmark uses the median implied price across logged picks. These prices were observed at different times. Kickoff and settlement timestamps are incomplete, so this is an exploratory comparison. The watchlist changes the tally only. It cannot rewrite this test or issue a bet.</p>
+</div>
+<div id="contracts" hidden>
+<h3>One long option at expiry</h3>
+<p>Enter a Questrade chain manually. Use one currency for all fields and verify the contract multiplier. This estimates intrinsic value at expiry for a standard linear payoff. No brokerage connection or orders.</p>
+<div class="inputs">
+<label>Contract<select id="otype"><option>Call</option><option>Put</option></select></label>
+<label>Currency<select id="currency"><option>CAD</option><option>USD</option></select></label>
+<label>Strike<input id="strike" type="number" min="0" step="any"></label>
+<label>Bid<input id="bid" type="number" min="0" step="any"></label>
+<label>Ask<input id="ask" type="number" min="0" step="any"></label>
+<label>Multiplier<input id="multiple" type="number" min="1" step="1" value="100"></label>
+<label>Total fees<input id="fees" type="number" min="0" step="any" value="0"></label>
+<label>Expiry spot<input id="spot" type="number" min="0" step="any"></label>
+</div>
+<div id="payoff" aria-live="polite"></div>
+<p>Entry assumes the ask. Check quote delay and trading halts before interpreting any spread. Excludes exchange rates, tax, financing, assignment or exercise mechanics and changes in time value or implied volatility before expiry.</p>
+</div>
+<div class="note" id="method">Intervals resample entire dates together 1,500 times. Fewer than 10 dates gives no interval. Brier error is lower when probabilities are better. Compare each row only with its own baseline.</div>
+<script type="application/json" id="evidence-data">@@REPORT@@</script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const data=JSON.parse($('evidence-data').textContent), c=data.crypto, s=data.sports, k=c.counts;
+const esc=x=>String(x).replace(/[&<>"']/g,a=>'&#'+a.charCodeAt(0)+';');
+const fmt=(v,n=2)=>Number.isFinite(v)?v.toFixed(n):'—';
+const pct=(n,d)=>d?fmt(100*n/d,1)+'%':'—';
+const signed=(n,d)=> (n>0?'+':'')+fmt(n,d);
+const date=v=>new Date(v).toLocaleString('en-CA',{timeZone:'America/Toronto',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})+' ET';
+const table=(heads,rows)=>'<div class="tw" tabindex="0"><table><thead><tr>'+heads.map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((v,i)=>'<td data-label="'+esc(heads[i])+'">'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const metrics=rows=>'<div class="metrics">'+rows.map(([label,n,cl])=>'<div class="metric"><small>'+label+'</small><b class="'+(cl||'')+'">'+n+'</b></div>').join('')+'</div>';
+const interval=(r,n=4)=>r.ci?r.ci.map(v=>signed(v,n)).join(' to '):'Too few dates';
+function scores(rows){
+ return table(['Question','Sample','Model','Baseline','Difference','95% interval'],rows.map(([name,r])=>
+ [name,r.n,fmt(r.model,4),fmt(r.control,4),r.n?signed(r.delta,4):'—',interval(r)]));
+}
+document.querySelectorAll('#evidence [data-panel]').forEach(btn=>btn.onclick=()=>{
+ document.querySelectorAll('#evidence [data-panel]').forEach(el=>{
+  el.setAttribute('aria-pressed',String(el===btn)); $(el.dataset.panel).hidden=el!==btn;
+ });
+ if(btn.dataset.panel==='leans')leans();
+ $('method').hidden=btn.dataset.panel==='contracts';
+});
+const dates=Object.keys(c.days), a=c.scores;
+const improves=r=>r.ci&&r.ci[1]<0;
+const finding=improves(a.laterMove)&&!improves(a.laterDirection)?'<p><strong class="cool">Movement is more predictable than direction.</strong> Over the later window, the model beat the frequency baseline on breakout risk. Direction remains unproven.</p>':'';
+$('readout').innerHTML='<div class="note">'+dates[0]+' → '+dates.at(-1)+' · '+c.n+' matching runs · '+dates.length+' dates · '+c.excluded+' other versions excluded</div>'+
+ finding+metrics([['Median delay / 15 min',fmt(c.delay,1)+' min','warm'],['Fresh quotes at creation',pct(k.usable,k.quotes),''],['Right side on breakouts',pct(k.rightSide,a.direction.n-(k.tied||0)),'']])+
+ '<div class="row"><b>Quote coverage by day</b><small>Mint = live within 60 seconds</small></div><div class="strip">'+dates.map(d=>{let x=c.days[d], p=pct(x.usable,x.runs*6);return '<i title="'+d+' · '+p+'"><span style="width:'+p+'"></span></i>';}).join('')+'</div>'+
+ '<p>'+k.stale+' of '+k.quotes+' quotes were stale. '+k.stalePass+' still passed the runner’s data check. '+k.expired+' runs arrived at or after expiry. '+k.missingModule+' quotes logged a missing module.</p>'+
+ '<h3>Can it predict movement and direction?</h3>'+scores([['Up / range / down',a.three],['Outside ±0.25%',a.move],['Up given a breakout',a.direction]])+
+ '<p>Top class correct on '+pct(k.correct,a.three.n)+' vs '+pct(k.range,a.three.n)+' for always calling range. Range led on '+pct(k.calledRange,a.three.n)+' of forecasts. The last row scores P(up) divided by P(up or down) only on actual breakouts.</p>'+
+ '<p>These scores use the original cutoff and exact adjacent spot closes. They include part of the window before the forecast was ready. The baseline uses each saved model’s historical frequencies.</p>';
+$('replay-note').textContent=c.minute?'15-minute spot return from the first full minute boundary after creation.':'Spot return from the next quarter-hour boundary to the one after it. Missing boundaries are skipped. This tests persistence over a later window.';
+$('later').innerHTML=scores([['Outside ±0.25%',a.laterMove],['Up given a breakout',a.laterDirection],['Move vs trailing hour',a.hourControl]])+'<p>The last row compares against the prior four blocks’ breakout frequency, averaged equally with the baseline. It requires four uninterrupted prior blocks.</p>';
+$('later').innerHTML+=table(['Forecast move chance','Observations','Mean forecast','Broke range','Median absolute bp'],c.bands.map(b=>[esc(b.label),b.n,pct(b.pred,1),pct(b.actual,1),fmt(b.bp,1)]));
+function replay(){
+ const cost=$('friction').valueAsNumber;
+ if(!Number.isFinite(cost)||!$('friction').validity.valid){$('replay').textContent='Enter 0 to 1,000 whole basis points.';return;}
+ $('replay').innerHTML=table(['Lean','Observations','Gross bp','Gross 95% interval','After cost, bp'],c.sides.filter(r=>r.coin===$('asset').value).map(r=>[r.side,r.n,r.n?signed(r.model,2):'—',interval(r,2),r.n?signed(r.model-cost,2):'—']));
+}
+$('asset').onchange=$('friction').oninput=replay;replay();
+$('audit').innerHTML='<p>Created '+date(c.created)+'. Stale estimates are historical illustrations only. The hurdle includes stressed costs before uncertainty.</p>'+
+ table(['Side','Source date (UTC)','Quote','Gross bp','Hurdle bp'],c.costs.map(x=>[esc(x.coin+' '+x.side),esc((x.quote||'—').slice(0,10)),esc(x.status),fmt(x.gross),fmt(x.hurdle)]))+
+ '<p>'+k.positive+' of '+k.finite+' available lower bounds cleared zero. '+(k.quotes-k.finite)+' missing. '+k.wait+' WAIT decisions. Each alternative can fail multiple checks.</p>'+
+ table(['Failed check','Count'],Object.entries(c.failures).map(([key,n])=>[esc(key.replaceAll('_',' ')),n]));
+const rec=s.record, arch=s.archived;
+$('snapshot-test').innerHTML='<p>Git history · '+arch.boards+' games had a board committed 30 minutes to 24 hours before kickoff. The last eligible snapshot supplied both votes and price. '+arch.candidates+' games had a clear majority with at least three accounts. Scores require a unique settled matchup.</p>'+
+ scores([['Crowd vs midpoint',arch.all],['Underdog subset',arch.dogs]])+
+ '<p>Both tests shift the midpoint 3 percentage points toward the majority. Lower error favours the shift. This is a retrospective check. A midpoint does not establish a fill price.</p>';
+$('sporthead').innerHTML='<h3>Moneyline votes</h3><p>Snapshot '+date(s.asof)+'. Each account gets one vote. Opposite picks from the same account and shared post IDs are excluded. Team colours show vote share, not win probability.</p>';
+$('sportscores').innerHTML='<p>'+s.picks+' account-game observations across '+s.n+' completed games. Records from the previous three days and the game date are excluded from each voter’s prior.</p>'+scores([['Crowd tilt',s.tests.crowd],['League tilt',s.tests.league],['Crowd vs favourite',s.tests.favorite],['Crowd on underdog',s.tests.underdog]])+
+ (rec.games_graded?'<p>Separate official board · '+rec.games_graded+' graded games · '+rec.bets+' paper bets · combined error '+fmt(rec.brier_combined,5)+' vs market '+fmt(rec.brier_market,5)+'.</p>':'');
+for(const league of new Set(s.games.map(g=>g.sport))) $('league').add(new Option(league.toUpperCase(),league));
+const key='grokbot.watch.v1';
+try{$('handles').value=localStorage.getItem(key)||'';}catch{}
+function leans(){
+ const opened=new Set([...$('matchups').querySelectorAll('details[open]')].map(el=>el.dataset.match));
+ const names=new Set($('handles').value.toLowerCase().split(/[\s,]+/).map(v=>v.replace(/^@/,'')).filter(Boolean)), f=$('filter').value;
+ const games=s.games.filter(g=>!$('league').value||g.sport===$('league').value);
+ const missing=[...names].filter(n=>!games.some(g=>g.votes.some(v=>v.name===n)));
+ $('listnote').textContent=(names.size?names.size+' selected. ':'All accounts. ')+(missing.length?'No matching vote here for '+missing.map(v=>'@'+v).join(', ')+'. ':'')+'Filters use earlier league results only. Watchlist saved locally when storage is available.';
+ $('matchups').innerHTML=games.map((g,index)=>{
+  const pool=g.votes.filter(v=>(!names.size||names.has(v.name))&&(f==='all'||(f==='30'?v.n>=30:v.n>=10&&v.excess>0)));
+  const n=pool.length, left=pool.filter(v=>!v.side).length, right=n-left;
+  const age=Date.now()-Date.parse(g.price), until=Date.parse(g.start)-Date.now(), seen=Date.now()-Date.parse(s.asof);
+  const status=until<=0?'Started · archived':!(until>0&&age>=0&&age<=3600000&&seen>=0&&seen<=3600000)?'Unverified price':'Pregame snapshot';
+  const verdict=!n?'No matching votes':left===right?'Split vote':n<2?'Single vote':esc(g.teams[Number(right>left)])+' lean';
+  let tilt='';
+  if(!names.size&&f!=='30'&&n>=(f==='league'?2:3)&&left!==right&&g.pm>0&&g.pm<100&&status==='Pregame snapshot'&&until>=1800000&&until<=86400000){
+   tilt=' · '+esc(g.teams[0])+' test estimate '+fmt(Math.max(1,Math.min(99,g.pm+(left>right?3:-3))),1)+'% vs '+fmt(g.pm,1)+'% midpoint';
+  }
+  return '<div class="game"><div class="row"><span class="eyebrow">'+esc(g.sport.toUpperCase())+' / '+date(g.start)+'</span><span class="warm">'+status+'</span></div>'+
+  '<div class="row"><b>'+esc(g.teams[0])+' · '+left+'</b><b>'+right+' · '+esc(g.teams[1])+'</b></div><div class="split">'+(n?'<i style="width:'+pct(left,n)+'"></i><i style="width:'+pct(right,n)+'"></i>':'')+'</div>'+
+  verdict+tilt+(g.removed?' · '+g.removed+' excluded':'')+
+  (n?'<details data-match="'+index+'"'+(opened.has(String(index))?' open':'')+'><summary>Inspect '+n+' accounts</summary>'+table(['Source','Side','Prior games','Shrunk excess, pp'],pool.map(v=>['@'+esc(v.name),esc(g.teams[v.side]),v.n,v.n?signed(v.excess,2):'—']))+'<p>Excess is wins minus the sum of implied chances, divided by prior games plus 30. Small samples pull toward zero. Sources may still be correlated.</p></details>':'')+'</div>';
+ }).join('')||'<p>No tracked games for this league.</p>';
+}
+$('handles').oninput=()=>{try{localStorage.setItem(key,$('handles').value);}catch{}leans();};
+$('league').onchange=$('filter').onchange=leans;leans();
+
+setInterval(()=>{if(!$('leans').hidden)leans();},30000);
+function option(){
+ const [strike,bid,ask,m,fees,spot]=['strike','bid','ask','multiple','fees','spot'].map(k=>$(k).valueAsNumber);
+ if(!(strike>0&&bid>=0&&ask>=bid&&ask>0&&Number.isInteger(m)&&m>=1&&fees>=0&&spot>=0)){
+  $('payoff').textContent='Enter a valid chain quote and an expiry scenario. Bid must be at or below ask.';return;
+ }
+ const sign=$('otype').value==='Call'?1:-1, debit=ask*m+fees, be=strike+sign*debit/m;
+ $('payoff').innerHTML=metrics([['Debit incl. fees',fmt(debit)],['Expiry break-even',be>=0?fmt(be):'Unreachable'],['Expiry P/L',signed(Math.max(0,sign*(spot-strike))*m-debit,2)]])+
+ '<p>'+esc($('currency').value)+' · spread '+fmt((ask-bid)*m)+' per contract · max premium and fee loss '+fmt(debit)+'</p>';
+}
+$('contracts').oninput=option;option();
+})();
+</script>
+</section>

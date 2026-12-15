@@ -29,3 +29,17 @@ python3 site/build.py                                  # rebuild + validate inde
 - `data/crypto/box_summary.json` the box's track-record tables.
 - `data/site/build.json` what each build read, its hashes, the sports verdict, the Kyle record check and validation results.
 - Sports verdict = the board's BET / WAIT (consensus.py rules). A BET whose price is over 60 minutes old is shown as unverified.
+
+## Prediction review
+
+The next validated site build embeds the [prediction review](site/REVIEW.md) in the dashboard. It measures breakout risk separately from long/short skill, tests a later entry window and replays tracked sports accounts against pregame prices. The watchlist filters existing votes locally. It does not add accounts to the upstream collector. Paper only.
+
+Run the independent report from a full checkout with Python 3.10+ and Toronto timezone data. The report uses local files and history. No private sports log or network is required for this preview.
+
+```sh
+python3 -m unittest discover -s site
+python3 site/evidence.py --html > /tmp/GrokBot-Review.html
+python3 site/evidence.py > /tmp/grokbot-review.json
+```
+
+With an existing Captain database, add `--db /path/to/captain.db` to use the first minute boundary after creation instead of the next quarter hour. Keep the database and reports outside the repository. The regular page build still requires the independent picks log.

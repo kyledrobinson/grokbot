@@ -4,11 +4,12 @@
     python3 site/export_box_data.py   # step 1: write data/ from the box's source files
     python3 site/build.py             # step 2: rebuild + validate index.html (refuses to write on failure)
 
-Reads only: the newest official record in captain-v3/research/math_momentum/records/, data/crypto/, data/sports/,
+Reads only: official records in captain-v3/research/math_momentum/records/, data/crypto/, data/sports/,
 and (to verify Kyle's record) /workspace/sports-picks/picks.jsonl. Writes only: index.html, data/site/build.json.
 Never writes under captain-v3/. Stdlib only, no network."""
 import datetime as dt, glob, hashlib, html, json, math, os, re, shutil, subprocess, sys, tempfile
 from html.parser import HTMLParser
+import evidence
 from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -122,8 +123,9 @@ def crypto(cfg):
             ok &= abs(mu - st["mu"]) < 1e-9
         ok &= st["feasible"] == (sum(abs(x) for x in st["state"]) <= cfg["risk"]["max_open_positions"])
     checks["joint_state_recomputed_from_assets"] = bool(ok)
-    non_wait = [g for g in r["gates_by_alternative"] if not g["failed"]]
-    checks["at_most_one_action"] = (r["action"] == "WAIT" and not non_wait) or (r["action"] != "WAIT" and len(r["action"].split()) == 2)
+    top = r["gates_by_alternative"][0]
+    checks["at_most_one_action"] = (r["action"] == ("WAIT" if top["failed"] else f'{top["side"]} {top["market"]}')
+                                    and (r["action"] != "WAIT" or all(g["failed"] for g in r["gates_by_alternative"])))
 
     rows, evrows, scrows = [], [], []
     for m in mk:
@@ -190,17 +192,18 @@ def verify_kyle(led):
     if not os.path.exists(PICKS_JSONL):
         return {"ok": False, "why": f"{PICKS_JSONL} not found"}
     picks, settle, repl = {}, {}, set()
-    for line in open(PICKS_JSONL, encoding="utf-8"):
-        if not line.strip():
-            continue
-        r = json.loads(line)
-        if r.get("type") == "pick" and r.get("pick_id") not in picks:
-            picks[r["pick_id"]] = r
-            if r.get("replaces"):
-                repl.add(r["replaces"])
-        elif r.get("type") == "settle" and r.get("pick_id") not in settle:
-            settle[r["pick_id"]] = r
-    own = [p for k, p in picks.items() if p.get("source") == "kyle" and k not in repl and (p.get("call") or "side") == "side"]
+    with open(PICKS_JSONL, encoding="utf-8") as log:
+        for line in log:
+            if not line.strip():
+                continue
+            r = json.loads(line)
+            if r.get("type") == "pick" and r.get("pick_id") not in picks:
+                picks[r["pick_id"]] = r
+                if r.get("replaces"):
+                    repl.add(r["replaces"])
+            elif r.get("type") == "settle" and r.get("pick_id") not in settle:
+                settle[r["pick_id"]] = r
+    own = [p for k, p in picks.items() if p.get("source") == "kyle" and not str(p.get("origin") or "").startswith("seed:sports-captain") and k not in repl and (p.get("call") or "side") == "side"]
     res = [settle[p["pick_id"]] for p in own if p["pick_id"] in settle]
     w = sum(1 for s in res if s.get("result") == "W"); l = sum(1 for s in res if s.get("result") == "L")
     pnl = round(sum(s.get("pnl_usd") or 0 for s in res), 2)
@@ -263,14 +266,16 @@ def sports():
                                                  "follow": vc["follow"], "fade": vc["fade"], "neutral": vc["neutral"], "small": vc["small"]}}
 
 
-def board_call(g, now):
+def board_call(g, now, consensus_ts):
     """The board's own call (consensus.py: BET needs a 3c edge and a source with 30+ graded picks), checked for freshness."""
     b = g.get("board")
     started = parse_z(g["start_utc"]) <= now
     if not b:
         return {"state": "none", "started": started, "age_min": None}
     age = (now - parse_z(b["price_as_of"])).total_seconds() / 60 if b.get("price_as_of") else 1e9
-    st = "started" if started else ("bet" if b["action"] == "BET" and age <= PRICE_MAX_AGE_MIN else "bet_stale" if b["action"] == "BET" else "wait")
+    valid = all(ts and 0 <= (now-parse_z(ts)).total_seconds() <= PRICE_MAX_AGE_MIN*60
+                for ts in [g.get("price_as_of"), consensus_ts, b.get("price_as_of")])
+    st = "started" if started else ("bet" if b["action"] == "BET" and valid else "bet_stale" if b["action"] == "BET" else "wait")
     return {"state": st, "started": started, "age_min": round(age)}
 
 
@@ -280,7 +285,7 @@ def age_span(ts, max_min, now, prefix=""):
     m = (now - parse_z(ts)).total_seconds() / 60
     txt = "just now" if m < 1 else f"{round(m)} min old" if m < 90 else f"{m / 60:.1f} h old" if m < 2880 else f"{round(m / 1440)} days old"
     return (f'<span data-age="{esc(ts)}" data-max="{max_min}" data-prefix="{esc(prefix)}">{esc(prefix)}{txt} '
-            f'{chip("fresh" if m <= max_min else "stale", "good" if m <= max_min else "bad")}</span>')
+            f'{chip("fresh" if 0 <= m <= max_min else "stale", "good" if 0 <= m <= max_min else "bad")}</span>')
 
 
 def vchip(v, g=None):
@@ -333,14 +338,21 @@ def main():
     commit = git("rev-parse", "HEAD")
     v3_dirty = v3_changes()
     v3_hash = sha(rd("captain-v3/config/strategy-v3.1.1.json"))
-    calls = {g["id"]: board_call(g, now) for g in S["games"]}
+    calls = {g["id"]: board_call(g, now, up["consensus_as_of_utc"]) for g in S["games"]}
 
+    review = evidence.report(S["led"], up)
     # ---- NOW cards ----
     q0 = r["opportunity_queue"][0]
     b_m, b_s, b_v = q0["market"], q0["side"].lower(), q0["ev_lcb"]
-    crypto_now = (f'<div class="card"><div class="lab">Crypto · math-momentum shadow</div><div class="big {"wait" if r["action"] == "WAIT" else r["action"].split()[0].lower()}">{esc(r["action"])}</div>'
-                  f'<p>Best offer {b_m} {b_s}: cautious net EV <b class="{cls(b_v)}">{money(b_v)}</b> vs $0 for waiting. First failed gate: <b>{GATE_TXT.get(r["decisive_gate"], "none")}</b>.</p>'
-                  f'<p class="muted">Block {et(r["cutoff_ts"])} · {age_span(r["cutoff_ts"], 22, now)} · decision window 06:00–11:45 ET, WAIT outside it</p></div>')
+    quote = r["assets"][b_m]["quote_"+b_s] or {}
+    end = r["assets"][b_m]["target_end_ts"]
+    # The box action is a historical research output, never a current trade instruction.
+    crypto_now = (f'<div class="card"><div class="lab">Crypto · math-momentum shadow</div><div class="big wait">{"WAIT" if r["action"]=="WAIT" else "SHADOW ONLY"}</div>'
+                  f'<p id="crypto-health" data-end="{esc(end)}" data-quoted="{esc(quote.get("quoted_at") or "")}" data-status="{esc(quote.get("status"))}">'
+                  f'{"Expired block" if now >= parse_z(end) else "Paper research only"} · {esc(quote.get("status"))} cost quote</p>'
+                  f'<p>Recorded {esc(r["action"])} · first in queue {esc(b_m)} {esc(b_s)} · historical cautious EV {money(b_v,3)}. '
+                  f'Best cautious EV across all sides {money(C["best_lcb"][2],3)}.</p>'
+                  f'<p class="muted">Block {et(r["cutoff_ts"])} · {age_span(r["cutoff_ts"], 15, now)} · research only</p></div>')
     bets = [g for g in S["games"] if calls[g["id"]]["state"] == "bet"]
     stale = [g for g in S["games"] if calls[g["id"]]["state"] == "bet_stale"]
     open_g = [g for g in S["games"] if not calls[g["id"]]["started"]]
@@ -354,16 +366,16 @@ def main():
         elif not open_g:
             sports_txt = "No tracked game is still upcoming."
         elif stale:
-            sports_txt = f'The board had a BET on {esc(stale[0]["board"]["bet_side"])}, but its price is over {PRICE_MAX_AGE_MIN} min old (unverified).'
+            sports_txt = f'The board had a BET on {esc(stale[0]["board"]["bet_side"])}, but its price or consensus is stale or invalid.'
         else:
             sports_txt = f'The board has no BET on any of {len(open_g)} upcoming game{"s" if len(open_g) != 1 else ""}: none has an edge of {up["hurdle_cents"]:g}¢ or more backed by a source with {TRUSTED_MIN}+ graded picks.'
     sports_now = (f'<div class="card"><div class="lab">Sports · paper picks</div><div class="big {"go" if bets else "wait"}" id="sp-big">{sports_big}</div><p id="sp-why">{sports_txt}</p>'
-                  f'<p class="muted">{len(open_g)} upcoming games · {len(S["pending"])} pending picks · <a href="#upcoming">details</a></p></div>')
+                  f'<p class="muted"><span id="open-count">{len(open_g)}</span> upcoming games · {len(S["pending"])} pending picks · <a href="#upcoming">details</a></p></div>')
 
     # ---- freshness ----
     lm = S["led"]["meta"]
     fres = [
-        ["Shadow block (latest official)", f'<a href="{REPO}/blob/{commit}/{C["rel"]}">{r["run_id"]}</a>', et(r["cutoff_ts"]), age_span(r["cutoff_ts"], 22, now)],
+        ["Shadow block (latest official)", f'<a href="{REPO}/blob/{commit}/{C["rel"]}">{r["run_id"]}</a>', et(r["cutoff_ts"]), age_span(r["cutoff_ts"], 15, now)],
         ["Captain v3.1.1 (official paper)", "frozen · " + ("unchanged vs commit" if not v3_dirty else "MODIFIED"), "summary " + box["meta"]["generated_text"], age_span(box["meta"]["generated_utc"], 1560, now)],
         ["Sports ledger (picks.jsonl)", '<a href="data/sports/ledger.json">ledger.json</a>', lm["generated_text"], age_span(lm["generated_utc"], 1560, now)],
         ["Polymarket / DraftKings no-vig prices", "fetch_board.py", et(up["prices_as_of_utc"]) if up["prices_as_of_utc"] else "–",
@@ -381,17 +393,17 @@ def main():
     ck = C["checks"]
     th = r["thresholds"]; cf = r["conformal"]
     crypto_html = (
-        f'<p class="why"><b>{esc(r["action"])}</b> — {esc(r["decisive_gate_explanation"])} At most one paper action is ever allowed.</p>'
+        f'<p class="why"><b>Recorded shadow action · {esc(r["action"])}</b> · {esc(r.get("decisive_gate") or "all checks passed")}. Stale costs are for historical comparison only. The gate audit shows the original runner checks.</p>'
         + table([("Asset", ""), ("Direction (most likely)", ""), ("P up", "n"), ("P range", "n"), ("P down", "n"), ("Confidence (margin)", ""), ("Horizon", "n")], C["asset_rows"])
         + "<h3>Expected value per $50 paper position (after every deduction)</h3>"
         + table([("Trade", ""), ("Gross", "n"), ("Fees", "n"), ("Spread + impact", "n hide-s"), ("Slippage", "n hide-s"), ("Network, borrow, stress", "n hide-s"), ("Net EV", "n"),
-                 ("Uncertainty", "n"), ("Cautious EV", "n"), ("Quote", "n hide-s")], C["ev_rows"])
+                 ("Uncertainty", "n"), ("Cautious EV", "n"), ("Quote", "n")], C["ev_rows"])
         + '<p class="muted">Net EV = gross − stressed costs from the read-only Jupiter quote. Cautious EV = net − 1.645 × standard error. WAIT = $0.00 and wins unless a cautious EV is above zero.</p>'
         + f'<details><summary>Gate audit: {sum(1 for g in r["gates_by_alternative"] if not g["failed"])} of {len(r["gates_by_alternative"])} long/short alternatives passed all {len(cfg["gates_order"])} gates</summary>'
         + table([("Alternative", ""), ("Cautious EV", "n"), ("Hysteresis need", "n hide-s")] + [(GATE_TXT[k], "c") for k in cfg["gates_order"]] + [("Passed", "n")], C["gate_rows"], "gates")
         + f'<p class="muted">✗ outlined = the first gate that stopped it. Thresholds this block: margin ≥ {th["theta_M"]:.2f}, disagreement ≤ {th["theta_D"]:.4f}, '
           f'conformal coverage {pct(cf["rolling_coverage"], 1)} (target {pct(1 - cf["alpha"])}; action permission {"on" if cf["action_permission"] else "off"}). Hover a mark for the rule.</p></details>'
-        + f'<details><summary>All 27 long / neutral / short states ({C["feasible"]} feasible under the one-position limit; best is flat at 0.0, best non-flat {C["best_non_flat"][0]} at {C["best_non_flat"][1] * 1e4:+.1f} bp)</summary>'
+        + f'<details><summary>All 27 long / neutral / short states ({C["feasible"]} feasible under the one-position limit; best non-flat {C["best_non_flat"][0]} at {C["best_non_flat"][1] * 1e4:+.1f} bp)</summary>'
         + table([("#", "n"), ("State", ""), ("J (bp)", "n"), ("Net μ (bp)", "n"), ("σ (bp)", "n"), ("ES95 (bp)", "n"), ("Feasible", "")], C["state_rows"], "states")
         + f'<p class="muted">J = cautious net return − 10·variance − 0.5·ES95, in basis points of notional. ▲ long, ▼ short, · neutral. Mean correlation {C["mean_corr"]:.2f}; '
           f'{"correlations stressed halfway to 1 (high volatility)" if C["stress"] else "no correlation stress"}; shrinkage 0.3.</p></details>'
@@ -489,9 +501,9 @@ def main():
     key_s = lambda o: (TIER_RANK[tier(o["g"])], -(o["roi"] if o["roi"] is not None else -9), -o["g"])
 
     sports_sorted = sorted({s for b in S["ranked"] for s in b["sports"]})
-    data = {"built": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "price_ts": price_ts, "sched_ts": S["sched_meta"]["fetched_utc"],
+    data = {"built": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "price_ts": price_ts, "consensus_ts": up["consensus_as_of_utc"], "sched_ts": S["sched_meta"]["fetched_utc"],
             "cfg": {"max_age": PRICE_MAX_AGE_MIN, "agree": PRICE_AGREE_CENTS, "verdict_min": VERDICT_MIN, "trusted_min": TRUSTED_MIN, "hurdle": up["hurdle_cents"]},
-            "games": [{"id": g["id"], "sport": g["sport"], "start": g["start_utc"],
+            "games": [{"id": g["id"], "sport": g["sport"], "start": g["start_utc"], "priced": g["price_as_of"],
                        "bet": ({"side": g["board"]["bet_side"], "price": g["board"]["bet_price"], "edge": g["board"]["edge_cents"], "ts": g["board"]["price_as_of"]}
                                if g.get("board") and g["board"]["action"] == "BET" else None),
                        "sides": [{"team": s["team"], "pm": s["pm"], "dk": s["dk"]} for s in g["sides"]]} for g in S["games"]],
@@ -505,9 +517,10 @@ def main():
 <meta name="generator" content="grokbot-site-builder 1.1"><meta name="robots" content="noindex">
 <title>GrokBot decisions</title><style>{css}</style></head><body><main>
 <header><h1>GrokBot <span class="paper">PAPER ONLY · no real trades or bets</span></h1>
-<nav><a href="#now">Now</a><a href="#crypto">Crypto block</a><a href="#upcoming">Upcoming bets</a><a href="#bettors">Bettors</a><a href="#completed">Completed</a><a href="#schedule">Schedules</a><a href="#track">Track record</a><a href="#fresh">Freshness</a></nav></header>
+<nav><a href="#now">Now</a><a href="#crypto">Crypto block</a><a href="#evidence">Prediction review</a><a href="#upcoming">Upcoming bets</a><a href="#bettors">Bettors</a><a href="#completed">Completed</a><a href="#schedule">Schedules</a><a href="#track">Track record</a><a href="#fresh">Freshness</a></nav></header>
 <section id="now"><h2>Now</h2><div class="cards">{crypto_now}{sports_now}</div></section>
 <section id="crypto"><h2>Crypto: math-momentum shadow block <span class="sub">{et(r["cutoff_ts"])}</span></h2>{crypto_html}</section>
+{evidence.markup(review)}
 <section id="upcoming"><h2>Upcoming / pending bets</h2>
 <div class="cand" id="cand"><b id="cand-h">{sports_big}</b> <span id="cand-t">{sports_txt}</span></div>
 {up_html}
@@ -553,6 +566,7 @@ Built {now.astimezone(ET).strftime("%a %b %-d, %Y %-I:%M %p ET")} from <a href="
                            "price_snapshot_utc": price_ts, "consensus_utc": up["consensus_as_of_utc"], "schedule_snapshot_utc": S["sched_meta"]["fetched_utc"], "schedule_games": len(S["sched"])},
                 "inputs": {p: sha(open(os.path.join(ROOT, p), "rb").read()) for p in ["data/sports/ledger.json", "data/sports/upcoming.json", "data/sports/schedule_snapshot.psv",
                                                                                    "data/crypto/box_summary.json"]},
+                "review": {"runs": review["crypto"]["n"], "scores": review["crypto"]["scores"], "sports": review["sports"]["tests"], "pregame": review["sports"]["archived"]},
                 "output": {"index_html_bytes": len(page.encode()), "index_html_sha256": sha(page)}, "validation": v}
     os.makedirs(os.path.join(ROOT, "data", "site"), exist_ok=True)
     with open(os.path.join(ROOT, "data/site/build.json"), "w", encoding="utf-8", newline="\n") as f:
@@ -619,7 +633,7 @@ def validate(page):
         issues.append(f"embedded data not valid JSON: {e}")
     return {"ok": not issues, "issues": issues, "ids": len(p.ids), "anchors_checked": len(anchors), "local_links_checked": sorted(local), "external_links": len(ext),
             "repo_links_checked": sum(1 for h in ext if h.startswith(REPO)), "js_syntax_ok": js_ok, "has_viewport_meta": 'name="viewport"' in page,
-            "relative_urls_only": not re.search(r'(src|href)="/(?!/)', page), "tables_scroll_wrapped": page.count("<table") == page.count('<div class="tw"><table') }
+            "relative_urls_only": not re.search(r'(src|href)="/(?!/)', page), "tables_scroll_wrapped": page.count("<table") == len(re.findall(r'<div class="tw"[^>]*><table', page)) }
 
 
 if __name__ == "__main__":

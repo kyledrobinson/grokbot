@@ -13,13 +13,23 @@
   function ageText(m) { return m < 1 ? 'just now' : m < 90 ? Math.round(m) + ' min old' : m < 2880 ? (m / 60).toFixed(1) + ' h old' : Math.round(m / 1440) + ' days old'; }
 
   // ---------- freshness: recomputed on every view ----------
+  function fresh(iso, max) {
+    var age = mins(iso);
+    return !!iso && age >= 0 && age <= max;
+  }
   function ages() {
+    var health = $('crypto-health'), q = health.dataset;
+    var expired = !(Date.parse(q.end) > Date.now());
+    var valid = q.status === 'LIVE' && fresh(q.quoted, 1);
+    health.textContent = (expired ? 'Expired block' : 'Research only') +
+      (valid ? ' · recent quote' : ' · no current cost quote');
+
     document.querySelectorAll('[data-age]').forEach(function (el) {
       var m = mins(el.dataset.age), max = +el.dataset.max;
-      el.innerHTML = esc(el.dataset.prefix || '') + ageText(m) + ' ' + chip(m <= max ? 'fresh' : 'stale', m <= max ? 'good' : 'bad');
+      el.innerHTML = esc(el.dataset.prefix || '') + ageText(m) + ' ' + chip(fresh(el.dataset.age, max) ? 'fresh' : 'stale', fresh(el.dataset.age, max) ? 'good' : 'bad');
     });
   }
-  ages(); setInterval(ages, 60000);
+  ages();
 
   // ---------- schedules (live from ESPN, snapshot fallback) ----------
   function days() {
@@ -137,20 +147,30 @@
         var e = m.e, isAway = m.side[0] === ref.team, pa = implied(e.mla), ph = implied(e.mlh);
         if (e.state && e.state !== 'pre' && e.state !== 'unknown') started = true;
         if (pa && ph) liveP = 100 * (isAway ? pa : ph) / (pa + ph);
-        liveTxt = (esc(e.line) || 'no line') + (liveP ? ' · ' + esc(ref.team) + ' ' + esc(isAway ? e.mla : e.mlh) + ' (' + liveP.toFixed(1) + '%)' : '') + '<br><span class="muted">' + (e.live ? 'ESPN · ' + timeET(new Date().toISOString()) : 'snapshot ' + timeET(D.sched_ts)) + '</span>' + (e.live ? '' : ' ' + chip('stale', 'bad'));
+        liveTxt = (esc(e.line) || 'no line') + (liveP ? ' · ' + esc(ref.team) + ' ' + esc(isAway ? e.mla : e.mlh) + ' (' + liveP.toFixed(1) + '%)' : '') + '<br><span class="muted">' + (e.live ? 'ESPN · ' + timeET($('live-age').dataset.age) : 'snapshot ' + timeET(D.sched_ts)) + '</span>' + (e.live ? '' : ' ' + chip('stale', 'bad'));
       }
       tr.querySelector('[data-live]').innerHTML = liveTxt;
       if (!started) open++;
       if (g.bet) {
-        var fresh = mins(g.bet.ts) <= C.max_age, conflict = liveP != null && Math.abs(liveP - ref.pm) > C.agree, v = tr.querySelector('[data-verdict]');
-        var head = started ? chip('STARTED', 'neutral') : fresh && !conflict ? chip('BET ' + g.bet.side + ' ' + g.bet.price + '¢', 'good') : chip('BET ' + g.bet.side, 'warn') + '<br>' + chip(!fresh ? 'price stale · unverified' : 'conflicting odds · unverified', 'bad');
+        var verified = [g.bet.ts, g.priced, D.consensus_ts].every(function (t) { return fresh(t, C.max_age); }), conflict = liveP != null && Math.abs(liveP - ref.pm) > C.agree, v = tr.querySelector('[data-verdict]');
+        var head = started ? chip('STARTED', 'neutral') : verified && !conflict ? chip('BET ' + g.bet.side + ' ' + g.bet.price + '¢', 'good') : chip('BET ' + g.bet.side, 'warn') + '<br>' + chip(!verified ? 'snapshot invalid or stale · unverified' : 'conflicting odds · unverified', 'bad');
         v.innerHTML = head;
-        if (!started) (fresh && !conflict ? bets : stale).push(g);
+        if (!started) (verified && !conflict ? bets : stale).push(g);
       } else if (started) {
         tr.querySelector('[data-verdict]').innerHTML = chip('STARTED', 'neutral');
       }
-      if (started) tr.querySelectorAll('a.pick').forEach(function (a) { a.style.opacity = .4; a.title = 'Game has started: calls are rejected'; });
+      tr.querySelectorAll('a.pick').forEach(function (a) {
+        var blocked = started || !fresh(g.priced, C.max_age);
+        a.setAttribute('aria-disabled', String(blocked));
+        a.style.opacity = blocked ? .45 : 1;
+        a.title = started ? 'Game started' : blocked ? 'Price expired or invalid' : '';
+        if (!a.dataset.original) a.dataset.original = a.getAttribute('href');
+        if (blocked) a.removeAttribute('href');
+        else a.setAttribute('href', a.dataset.original);
+        if (blocked && sel && sel[g.id]) { delete sel[g.id]; renderPicks(); }
+      });
     });
+    $('open-count').textContent = open;
     var box = $('cand'), big, txt;
     if (bets.length) {
       var p = bets[0]; big = 'BET (paper)';
@@ -164,8 +184,7 @@
     $('cand-h').textContent = big; $('cand-t').innerHTML = txt; $('sp-big').textContent = big; $('sp-why').innerHTML = txt;
     $('sp-big').className = 'big ' + (bets.length ? 'go' : 'wait');
   }
-  evaluate();
-  load().catch(function () { renderSched(); });
+
 
   // ---------- bettor table (lazy data from ledger.json) ----------
   var B = null, LED = null, openRow = {}, showAll = false;
@@ -282,7 +301,17 @@
     cs.forEach(function (c, i) { var a = document.createElement('a'); a.className = 'sendall'; a.href = url(c, i + 1, cs.length); a.textContent = cs.length > 1 ? 'Email picks ' + (i + 1) + ' of ' + cs.length + ' (' + c.length + ')' : 'Email all picks (' + items.length + ')'; box.appendChild(a); });
   }
   document.querySelectorAll('a.pick[data-g]').forEach(function (a) {
-    a.addEventListener('click', function (e) { e.preventDefault(); var g = a.dataset.g; if (sel[g] && sel[g].k === a.dataset.k) delete sel[g]; else sel[g] = { k: a.dataset.k, r: a.dataset.r, m: a.dataset.m }; renderPicks(); });
+    a.addEventListener('click', function (e) { e.preventDefault(); evaluate(); if (a.getAttribute('aria-disabled') === 'true') return; var g = a.dataset.g; if (sel[g] && sel[g].k === a.dataset.k) delete sel[g]; else sel[g] = { k: a.dataset.k, r: a.dataset.r, m: a.dataset.m }; renderPicks(); });
+  });
+  evaluate();
+  load().catch(function () { renderSched(); });
+  setInterval(function () { ages(); evaluate(); }, 15000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { ages(); evaluate(); } });
+  box.addEventListener('click', function (event) {
+    var link = event.target.closest('a');
+    if (!link) return;
+    evaluate();
+    if (!link.isConnected) event.preventDefault();
   });
   $('pickclear').addEventListener('click', function () { sel = {}; renderPicks(); });
 })();
