@@ -9,11 +9,60 @@ and (to verify Kyle's record) /workspace/sports-picks/picks.jsonl. Writes only: 
 Never writes under captain-v3/. Stdlib only, no network."""
 import datetime as dt, glob, hashlib, html, json, math, os, re, shutil, subprocess, sys, tempfile
 from html.parser import HTMLParser
-from zoneinfo import ZoneInfo
+
+
+class _EasternTZ(dt.tzinfo):
+    """Exact America/Toronto (US/Canada Eastern post-2007 DST) without zoneinfo/tzdata import overhead."""
+    _STD = dt.timedelta(hours=-5)
+    _DST = dt.timedelta(hours=-4)
+    _ONE = dt.timedelta(hours=1)
+    _ZERO = dt.timedelta(0)
+    _CACHE = {}
+
+    @classmethod
+    def _bounds(cls, year):
+        b = cls._CACHE.get(year)
+        if b is None:
+            mar1_wd = dt.date(year, 3, 1).weekday()
+            dst_start = dt.datetime(year, 3, 1 + (6 - mar1_wd) % 7 + 7, 2, 0)
+            nov1_wd = dt.date(year, 11, 1).weekday()
+            dst_end = dt.datetime(year, 11, 1 + (6 - nov1_wd) % 7, 2, 0)
+            b = (dst_start, dst_end, dst_start + dt.timedelta(hours=5), dst_end + dt.timedelta(hours=4))
+            cls._CACHE[year] = b
+        return b
+
+    def _is_dst(self, d):
+        if d is None:
+            return False
+        s, e, _, _ = self._bounds(d.year)
+        naive = d.replace(tzinfo=None)
+        if naive < s or naive >= e:
+            return False
+        if naive >= e - self._ONE:
+            return getattr(d, "fold", 0) == 0
+        return True
+
+    def fromutc(self, dt_utc):
+        naive_utc = dt_utc.replace(tzinfo=None)
+        _, _, u_start, u_end = self._bounds(naive_utc.year)
+        if u_start <= naive_utc < u_end:
+            return (naive_utc + self._DST).replace(tzinfo=self, fold=0)
+        fold = 1 if u_end <= naive_utc < u_end + self._ONE else 0
+        return (naive_utc + self._STD).replace(tzinfo=self, fold=fold)
+
+    def utcoffset(self, d):
+        return self._DST if self._is_dst(d) else self._STD
+
+    def dst(self, d):
+        return self._ONE if self._is_dst(d) else self._ZERO
+
+    def tzname(self, d):
+        return "EDT" if self._is_dst(d) else "EST"
+
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-ET, UTC = ZoneInfo("America/Toronto"), dt.timezone.utc
+ET, UTC = _EasternTZ(), dt.timezone.utc
 REPO = "https://github.com/kyledrobinson/grokbot"
 PAGES_URL = "https://kyledrobinson.github.io/grokbot/"
 MM = "captain-v3/research/math_momentum"
