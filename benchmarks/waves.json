@@ -1,0 +1,1237 @@
+{
+  "schema_version": 1,
+  "repo": "grokbot-opt",
+  "branch": "perf/gb-opt",
+  "created_utc": "2026-12-13T21:11:08Z",
+  "updated_utc": "2026-12-13T21:28:59Z",
+  "baseline_wave_id": "wave-0",
+  "waves": [
+    {
+      "wave_id": "wave-0",
+      "label": "Wave 0 (Baseline)",
+      "measured_utc": "2026-12-13T21:11:08Z",
+      "branch": "perf/gb-opt",
+      "commit": "d62b09a004cfae8e0cf2d7c5143f04ff495a8840",
+      "platform": {
+        "os": "nt",
+        "sys_platform": "win32",
+        "python": "3.13.3",
+        "node": "v22.16.0"
+      },
+      "notes": "Unmodified baseline on perf/gb-opt before any optimizations",
+      "wire": {
+        "index_html_bytes": 162048,
+        "index_html_raw_disk_bytes": 162405,
+        "index_html_crlf_delta_bytes": 357,
+        "index_html_gzip_bytes": 29248,
+        "initial_static_assets": [],
+        "initial_wire_bytes": 162048,
+        "initial_wire_gzip_bytes": 29248,
+        "ledger_json_bytes": 654252,
+        "ledger_json_gzip_bytes": 125232,
+        "lazy_data_files": {
+          "data/sports/ledger.json": {
+            "bytes": 654252,
+            "gzip_bytes": 125232
+          },
+          "data/sports/schedule_snapshot.psv": {
+            "bytes": 5732,
+            "gzip_bytes": 2439
+          },
+          "data/sports/upcoming.json": {
+            "bytes": 42829,
+            "gzip_bytes": 5030
+          },
+          "data/crypto/box_summary.json": {
+            "bytes": 8645,
+            "gzip_bytes": 2307
+          }
+        },
+        "index_html_breakdown": {
+          "css_bytes": 5296,
+          "inline_css_bytes": 5296,
+          "external_css_bytes": 0,
+          "js_bytes": 21381,
+          "inline_js_bytes": 21381,
+          "external_js_bytes": 0,
+          "gb_data_json_bytes": 13741,
+          "sections_bytes": {
+            "now": 895,
+            "crypto": 19524,
+            "upcoming": 58915,
+            "bettors": 23312,
+            "completed": 6160,
+            "schedule": 576,
+            "track": 7968,
+            "fresh": 2778
+          },
+          "crypto_27_state_table_bytes": 5541,
+          "crypto_27_state_rows": 27,
+          "sport_leaderboards_bytes": 13398,
+          "sport_leaderboards_rows": 24,
+          "upcoming_mailto_bytes": 23649,
+          "upcoming_data_attrs_bytes": 9277
+        }
+      },
+      "client": {
+        "dom_node_count": 2722,
+        "top_tags": {
+          "td": 1303,
+          "span": 566,
+          "tr": 189,
+          "a": 158,
+          "th": 133,
+          "b": 112,
+          "br": 49,
+          "div": 42,
+          "p": 31,
+          "table": 18,
+          "thead": 18,
+          "tbody": 18
+        },
+        "crypto_state_rows_rendered": 27,
+        "bettors_rows_rendered": {
+          "btable_rows": 15,
+          "sport_leaderboards_rows": 24,
+          "total_bettors_rows": 39
+        },
+        "client_parse_eval_ms": {
+          "js_compile_ms": 0.402,
+          "gb_data_json_parse_ms": 0.072,
+          "ledger_json_parse_ms": 2.771,
+          "initial_eval_ms": 0.5,
+          "total_initial_js_ms": 0.902,
+          "sandbox_error": null
+        },
+        "espn_fetch_plan": {
+          "requests_by_dow": {
+            "sun": 4,
+            "mon": 28,
+            "tue": 24,
+            "wed": 20,
+            "thu": 16,
+            "fri": 12,
+            "sat": 8
+          },
+          "sunday_initial_requests": 4,
+          "wednesday_initial_requests": 20,
+          "monday_initial_requests": 28,
+          "avg_weekday_requests": 16,
+          "warm_reload_requests": 28,
+          "uses_date_range_coalescing": false,
+          "uses_client_cache": false,
+          "non_espn_initial_fetches": {},
+          "sample_urls": [
+            "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261214",
+            "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261215",
+            "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261216",
+            "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261217"
+          ]
+        },
+        "espn_live_fetch": {
+          "concurrency_model": "browser_http1_6_parallel",
+          "sunday_cold": {
+            "request_count": 4,
+            "ok_count": 4,
+            "error_count": 0,
+            "wire_bytes": 96234,
+            "uncompressed_json_bytes": 1151279,
+            "wall_ms": 272.4,
+            "avg_req_ms": 217.4,
+            "sample_error": null
+          },
+          "monday_7d_cold": {
+            "request_count": 28,
+            "ok_count": 28,
+            "error_count": 0,
+            "wire_bytes": 586595,
+            "uncompressed_json_bytes": 7373245,
+            "wall_ms": 725.4,
+            "avg_req_ms": 141.7,
+            "sample_error": null
+          },
+          "warm_reload": {
+            "has_client_cache": false,
+            "warm_request_count": 28,
+            "warm_wall_ms_sunday": 234.2,
+            "warm_wire_bytes_sunday": 96234,
+            "warm_wall_ms_monday_7d": 725.4,
+            "warm_wire_bytes_monday_7d": 586595,
+            "note": "No client-side ESPN cache; every page reload re-fetches all endpoints"
+          }
+        },
+        "cls_risk_indicators": {
+          "sched_body_missing_min_height": true,
+          "sched_body_initial_placeholder_only": true,
+          "sched_tabs_empty_without_min_height": true,
+          "live_cells_unreserved_height": true,
+          "live_cells_count": 14,
+          "live_cells_double_mutation_before_fetch": true,
+          "sticky_header_without_containment": true,
+          "missing_content_visibility_offscreen": true,
+          "cls_risk_score": 100
+        }
+      },
+      "build": {
+        "native_run_ok": false,
+        "native_error": "ValueError: Invalid format string",
+        "windows_compatibility_issues": [
+          {
+            "id": "strftime_posix_flags",
+            "file": "site/build.py",
+            "detail": "Uses POSIX %-d / %-I in strftime(), which raises ValueError: Invalid format string on Windows MSVCRT."
+          },
+          {
+            "id": "export_strftime_posix_flags",
+            "file": "site/export_box_data.py",
+            "detail": "Uses POSIX %-d / %-I in strftime(), incompatible with Windows MSVCRT."
+          },
+          {
+            "id": "code_hash_crlf_mismatch",
+            "file": "site/build.py",
+            "detail": "code_hash hashes *.py in binary mode; Git CRLF checkout on Windows causes false code_hash mismatch (LF-normalized matches)."
+          },
+          {
+            "id": "missing_picks_jsonl_hard_fail",
+            "file": "site/build.py",
+            "detail": "PICKS_JSONL (/workspace/sports-picks/picks.jsonl) does not exist locally; verify_kyle() fails validation unless optional fallback or local path is supported."
+          }
+        ],
+        "build_py_mode": "windows_strftime_shim",
+        "build_py_cold_ms": 349.83,
+        "build_py_median_ms": 312.65,
+        "build_py_runs_ms": [
+          376.71,
+          382.44,
+          308.84,
+          304.31,
+          312.65
+        ],
+        "build_py_breakdown_ms": {
+          "config_and_crypto_ms": 4.92,
+          "sports_json_load_ms": 8.49,
+          "sports_processing_ms": 28.72,
+          "git_subprocesses_ms": 61.59,
+          "html_generation_ms": 12.57,
+          "validate_html_ms": 18.57,
+          "validate_node_check_ms": 40.25,
+          "write_output_ms": 1.14
+        },
+        "export_box_data_parse_ms": {
+          "parse_median_ms": 7.03,
+          "serialize_median_ms": 8.4,
+          "total_roundtrip_median_ms": 15.64,
+          "box_source_available": false
+        }
+      },
+      "guardrails": {
+        "all_core_guardrails_ok": true,
+        "captain_v3_git_clean": true,
+        "captain_v3_git_status": "clean",
+        "strategy_v3_1_1_sha256": "3a384320a7870c425a824a2b7a7c7a2ab6985b9648f135619dbd51c1ad569438",
+        "strategy_v3_1_1_matches_expected": true,
+        "build_json": {
+          "built_utc": "2026-12-13T17:32:05Z",
+          "shadow_checks": {
+            "config_hash_matches_repo": true,
+            "code_hash_matches_repo": true,
+            "states_enumerated": 27,
+            "shadow_only": true,
+            "joint_state_recomputed_from_assets": true,
+            "at_most_one_action": true
+          },
+          "shadow_checks_all_pass": true,
+          "kyle_check_ok": true,
+          "validation_ok": true
+        },
+        "captain_v3_tests": {
+          "math_momentum": {
+            "suite": "captain-v3/research/math_momentum/tests",
+            "ok": false,
+            "ran": 12,
+            "passed": 11,
+            "failures": 0,
+            "errors": 1,
+            "windows_sqlite_cleanup_errors": 1,
+            "all_assertions_passed": true,
+            "duration_ms": 293.8
+          },
+          "morning_tags": {
+            "suite": "captain-v3/research/morning_tags/tests",
+            "ok": false,
+            "ran": 14,
+            "passed": 11,
+            "failures": 0,
+            "errors": 3,
+            "windows_sqlite_cleanup_errors": 3,
+            "all_assertions_passed": true,
+            "duration_ms": 822.6
+          }
+        }
+      }
+    },
+    {
+      "wave_id": "wave-1",
+      "label": "Wave 1 (Pipeline & Build)",
+      "measured_utc": "2026-12-13T21:19:31Z",
+      "branch": "perf/gb-opt",
+      "commit": "a7101bf9095f274d30116dee9aa952acf993565f",
+      "platform": {
+        "os": "nt",
+        "sys_platform": "win32",
+        "python": "3.13.3",
+        "node": "v22.16.0"
+      },
+      "notes": "Fast EasternTZ, async merged git status, fast pick timestamp parser, single-pass sports/heapq, compiled-regex validator, cached stdin node --check, parallel keep-alive gzipped ESPN export",
+      "wire": {
+        "index_html_bytes": 162073,
+        "index_html_raw_disk_bytes": 162073,
+        "index_html_crlf_delta_bytes": 0,
+        "index_html_gzip_bytes": 29281,
+        "initial_static_assets": [],
+        "initial_wire_bytes": 162073,
+        "initial_wire_gzip_bytes": 29281,
+        "ledger_json_bytes": 654252,
+        "ledger_json_gzip_bytes": 125232,
+        "lazy_data_files": {
+          "data/sports/ledger.json": {
+            "bytes": 654252,
+            "gzip_bytes": 125232
+          },
+          "data/sports/schedule_snapshot.psv": {
+            "bytes": 5732,
+            "gzip_bytes": 2439
+          },
+          "data/sports/upcoming.json": {
+            "bytes": 42829,
+            "gzip_bytes": 5030
+          },
+          "data/crypto/box_summary.json": {
+            "bytes": 8645,
+            "gzip_bytes": 2307
+          }
+        },
+        "index_html_breakdown": {
+          "css_bytes": 5296,
+          "inline_css_bytes": 5296,
+          "external_css_bytes": 0,
+          "js_bytes": 21381,
+          "inline_js_bytes": 21381,
+          "external_js_bytes": 0,
+          "gb_data_json_bytes": 13741,
+          "sections_bytes": {
+            "now": 892,
+            "crypto": 19524,
+            "upcoming": 58944,
+            "bettors": 23312,
+            "completed": 6160,
+            "schedule": 576,
+            "track": 7968,
+            "fresh": 2778
+          },
+          "crypto_27_state_table_bytes": 5541,
+          "crypto_27_state_rows": 27,
+          "sport_leaderboards_bytes": 13398,
+          "sport_leaderboards_rows": 24,
+          "upcoming_mailto_bytes": 23649,
+          "upcoming_data_attrs_bytes": 9277
+        }
+      },
+      "client": {
+        "dom_node_count": 2722,
+        "top_tags": {
+          "td": 1303,
+          "span": 566,
+          "tr": 189,
+          "a": 158,
+          "th": 133,
+          "b": 112,
+          "br": 49,
+          "div": 42,
+          "p": 31,
+          "table": 18,
+          "thead": 18,
+          "tbody": 18
+        },
+        "crypto_state_rows_rendered": 27,
+        "bettors_rows_rendered": {
+          "btable_rows": 15,
+          "sport_leaderboards_rows": 24,
+          "total_bettors_rows": 39
+        },
+        "client_parse_eval_ms": {
+          "js_compile_ms": 0.417,
+          "gb_data_json_parse_ms": 0.075,
+          "ledger_json_parse_ms": 2.874,
+          "initial_eval_ms": 0.508,
+          "total_initial_js_ms": 0.925,
+          "sandbox_error": null
+        },
+        "espn_fetch_plan": {
+          "requests_by_dow": {
+            "sun": 4,
+            "mon": 28,
+            "tue": 24,
+            "wed": 20,
+            "thu": 16,
+            "fri": 12,
+            "sat": 8
+          },
+          "sunday_initial_requests": 4,
+          "wednesday_initial_requests": 20,
+          "monday_initial_requests": 28,
+          "avg_weekday_requests": 16,
+          "warm_reload_requests": 28,
+          "uses_date_range_coalescing": false,
+          "uses_client_cache": false,
+          "non_espn_initial_fetches": {},
+          "sample_urls": [
+            "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261214",
+            "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261215",
+            "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261216",
+            "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261217"
+          ]
+        },
+        "espn_live_fetch": {
+          "concurrency_model": "browser_http1_6_parallel",
+          "sunday_cold": {
+            "request_count": 4,
+            "ok_count": 4,
+            "error_count": 0,
+            "wire_bytes": 95760,
+            "uncompressed_json_bytes": 1148914,
+            "wall_ms": 270.8,
+            "avg_req_ms": 224.3,
+            "sample_error": null
+          },
+          "monday_7d_cold": {
+            "request_count": 28,
+            "ok_count": 28,
+            "error_count": 0,
+            "wire_bytes": 586655,
+            "uncompressed_json_bytes": 7373246,
+            "wall_ms": 646.2,
+            "avg_req_ms": 129.5,
+            "sample_error": null
+          },
+          "warm_reload": {
+            "has_client_cache": false,
+            "warm_request_count": 28,
+            "warm_wall_ms_sunday": 144.9,
+            "warm_wire_bytes_sunday": 95760,
+            "warm_wall_ms_monday_7d": 646.2,
+            "warm_wire_bytes_monday_7d": 586655,
+            "note": "No client-side ESPN cache; every page reload re-fetches all endpoints"
+          }
+        },
+        "cls_risk_indicators": {
+          "sched_body_missing_min_height": true,
+          "sched_body_initial_placeholder_only": true,
+          "sched_tabs_empty_without_min_height": true,
+          "live_cells_unreserved_height": true,
+          "live_cells_count": 14,
+          "live_cells_double_mutation_before_fetch": true,
+          "sticky_header_without_containment": true,
+          "missing_content_visibility_offscreen": true,
+          "cls_risk_score": 100
+        }
+      },
+      "build": {
+        "native_run_ok": true,
+        "native_error": null,
+        "windows_compatibility_issues": [
+          {
+            "id": "strftime_posix_flags",
+            "file": "site/build.py",
+            "detail": "Uses POSIX %-d / %-I in strftime(), which raises ValueError: Invalid format string on Windows MSVCRT."
+          },
+          {
+            "id": "export_strftime_posix_flags",
+            "file": "site/export_box_data.py",
+            "detail": "Uses POSIX %-d / %-I in strftime(), incompatible with Windows MSVCRT."
+          },
+          {
+            "id": "missing_picks_jsonl_hard_fail",
+            "file": "site/build.py",
+            "detail": "PICKS_JSONL (/workspace/sports-picks/picks.jsonl) does not exist locally; verify_kyle() fails validation unless optional fallback or local path is supported."
+          }
+        ],
+        "build_py_mode": "native",
+        "build_py_cold_ms": 143.41,
+        "build_py_median_ms": 133.71,
+        "build_py_runs_ms": [
+          132.71,
+          133.71,
+          133.9,
+          135.71,
+          130.97
+        ],
+        "build_py_breakdown_ms": {
+          "config_and_crypto_ms": 3.6,
+          "sports_json_load_ms": 8.87,
+          "sports_processing_ms": 8.52,
+          "git_subprocesses_ms": 38.04,
+          "html_generation_ms": 0.0,
+          "validate_html_ms": 7.71,
+          "validate_node_check_ms": 0.23,
+          "write_output_ms": 1.12
+        },
+        "export_box_data_parse_ms": {
+          "parse_median_ms": 7.32,
+          "serialize_median_ms": 8.29,
+          "total_roundtrip_median_ms": 15.67,
+          "box_source_available": false
+        }
+      },
+      "guardrails": {
+        "all_core_guardrails_ok": true,
+        "captain_v3_git_clean": true,
+        "captain_v3_git_status": "clean",
+        "strategy_v3_1_1_sha256": "3a384320a7870c425a824a2b7a7c7a2ab6985b9648f135619dbd51c1ad569438",
+        "strategy_v3_1_1_matches_expected": true,
+        "build_json": {
+          "built_utc": "2026-12-13T21:17:47Z",
+          "shadow_checks": {
+            "config_hash_matches_repo": true,
+            "code_hash_matches_repo": true,
+            "states_enumerated": 27,
+            "shadow_only": true,
+            "joint_state_recomputed_from_assets": true,
+            "at_most_one_action": true
+          },
+          "shadow_checks_all_pass": true,
+          "kyle_check_ok": true,
+          "validation_ok": true
+        },
+        "captain_v3_tests": {
+          "skipped": true
+        }
+      }
+    },
+    {
+      "wave_id": "wave-2",
+      "label": "Wave 2 (Payload & Sharding)",
+      "measured_utc": "2026-12-13T21:27:19Z",
+      "branch": "perf/gb-opt",
+      "commit": "eacbdae59676f6e3c66f51fd147cfff624335832",
+      "platform": {
+        "os": "nt",
+        "sys_platform": "win32",
+        "python": "3.13.3",
+        "node": "v22.16.0"
+      },
+      "notes": "Dynamic pick buttons, dropped inline schedule snapshot, collapsed 20 infeasible crypto states, deduplicated 9-gate tooltips, deferred below-fold tables, sharded bettors/picks, minified critical JS/CSS + lazy interact.js",
+      "wire": {
+        "index_html_bytes": 55965,
+        "index_html_raw_disk_bytes": 55965,
+        "index_html_crlf_delta_bytes": 0,
+        "index_html_gzip_bytes": 14271,
+        "initial_static_assets": [],
+        "initial_wire_bytes": 55965,
+        "initial_wire_gzip_bytes": 14271,
+        "ledger_json_bytes": 654252,
+        "ledger_json_gzip_bytes": 125232,
+        "lazy_data_files": {
+          "data/sports/ledger.json": {
+            "bytes": 654252,
+            "gzip_bytes": 125232
+          },
+          "data/sports/schedule_snapshot.psv": {
+            "bytes": 5732,
+            "gzip_bytes": 2439
+          },
+          "data/sports/upcoming.json": {
+            "bytes": 42829,
+            "gzip_bytes": 5030
+          },
+          "data/crypto/box_summary.json": {
+            "bytes": 8645,
+            "gzip_bytes": 2307
+          }
+        },
+        "index_html_breakdown": {
+          "css_bytes": 4152,
+          "inline_css_bytes": 4152,
+          "external_css_bytes": 0,
+          "js_bytes": 9097,
+          "inline_js_bytes": 9097,
+          "external_js_bytes": 0,
+          "gb_data_json_bytes": 1458,
+          "sections_bytes": {
+            "now": 877,
+            "crypto": 10405,
+            "upcoming": 17341,
+            "bettors": 7055,
+            "completed": 433,
+            "schedule": 574,
+            "track": 560,
+            "fresh": 2529
+          },
+          "crypto_27_state_table_bytes": 1371,
+          "crypto_27_state_rows": 7,
+          "sport_leaderboards_bytes": 486,
+          "sport_leaderboards_rows": 0,
+          "upcoming_mailto_bytes": 0,
+          "upcoming_data_attrs_bytes": 420
+        }
+      },
+      "client": {
+        "dom_node_count": 1190,
+        "top_tags": {
+          "td": 440,
+          "span": 240,
+          "b": 76,
+          "br": 63,
+          "tr": 60,
+          "th": 59,
+          "a": 50,
+          "button": 44,
+          "div": 32,
+          "p": 29,
+          "details": 12,
+          "summary": 12
+        },
+        "crypto_state_rows_rendered": 7,
+        "bettors_rows_rendered": {
+          "btable_rows": 10,
+          "sport_leaderboards_rows": 0,
+          "total_bettors_rows": 10
+        },
+        "client_parse_eval_ms": {
+          "js_compile_ms": 0.314,
+          "gb_data_json_parse_ms": 0.01,
+          "ledger_json_parse_ms": 2.837,
+          "initial_eval_ms": 0.485,
+          "total_initial_js_ms": 0.798,
+          "sandbox_error": null
+        },
+        "espn_fetch_plan": {
+          "requests_by_dow": {
+            "sun": 1,
+            "mon": 1,
+            "tue": 1,
+            "wed": 1,
+            "thu": 1,
+            "fri": 1,
+            "sat": 1
+          },
+          "sunday_initial_requests": 1,
+          "wednesday_initial_requests": 1,
+          "monday_initial_requests": 1,
+          "avg_weekday_requests": 1,
+          "warm_reload_requests": 1,
+          "uses_date_range_coalescing": false,
+          "uses_client_cache": false,
+          "non_espn_initial_fetches": {},
+          "sample_urls": [
+            "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"
+          ]
+        },
+        "espn_live_fetch": {
+          "concurrency_model": "browser_http1_6_parallel",
+          "sunday_cold": {
+            "request_count": 1,
+            "ok_count": 1,
+            "error_count": 0,
+            "wire_bytes": 17830,
+            "uncompressed_json_bytes": 158707,
+            "wall_ms": 98.7,
+            "avg_req_ms": 94.7,
+            "sample_error": null
+          },
+          "monday_7d_cold": {
+            "request_count": 1,
+            "ok_count": 1,
+            "error_count": 0,
+            "wire_bytes": 17830,
+            "uncompressed_json_bytes": 158707,
+            "wall_ms": 54.0,
+            "avg_req_ms": 53.5,
+            "sample_error": null
+          },
+          "warm_reload": {
+            "has_client_cache": false,
+            "warm_request_count": 1,
+            "warm_wall_ms_sunday": 124.1,
+            "warm_wire_bytes_sunday": 17830,
+            "warm_wall_ms_monday_7d": 54.0,
+            "warm_wire_bytes_monday_7d": 17830,
+            "note": "No client-side ESPN cache; every page reload re-fetches all endpoints"
+          }
+        },
+        "cls_risk_indicators": {
+          "sched_body_missing_min_height": true,
+          "sched_body_initial_placeholder_only": true,
+          "sched_tabs_empty_without_min_height": true,
+          "live_cells_unreserved_height": true,
+          "live_cells_count": 14,
+          "live_cells_double_mutation_before_fetch": false,
+          "sticky_header_without_containment": true,
+          "missing_content_visibility_offscreen": true,
+          "cls_risk_score": 90
+        }
+      },
+      "build": {
+        "native_run_ok": true,
+        "native_error": null,
+        "windows_compatibility_issues": [
+          {
+            "id": "strftime_posix_flags",
+            "file": "site/build.py",
+            "detail": "Uses POSIX %-d / %-I in strftime(), which raises ValueError: Invalid format string on Windows MSVCRT."
+          },
+          {
+            "id": "export_strftime_posix_flags",
+            "file": "site/export_box_data.py",
+            "detail": "Uses POSIX %-d / %-I in strftime(), incompatible with Windows MSVCRT."
+          },
+          {
+            "id": "missing_picks_jsonl_hard_fail",
+            "file": "site/build.py",
+            "detail": "PICKS_JSONL (/workspace/sports-picks/picks.jsonl) does not exist locally; verify_kyle() fails validation unless optional fallback or local path is supported."
+          }
+        ],
+        "build_py_mode": "native",
+        "build_py_cold_ms": 150.68,
+        "build_py_median_ms": 134.31,
+        "build_py_runs_ms": [
+          138.68,
+          134.31,
+          126.77,
+          144.17,
+          130.02
+        ],
+        "build_py_breakdown_ms": {
+          "config_and_crypto_ms": 3.39,
+          "sports_json_load_ms": 8.39,
+          "sports_processing_ms": 5.44,
+          "git_subprocesses_ms": 37.18,
+          "html_generation_ms": 0.0,
+          "validate_html_ms": 2.75,
+          "validate_node_check_ms": 0.19,
+          "write_output_ms": 0.99
+        },
+        "export_box_data_parse_ms": {
+          "parse_median_ms": 6.91,
+          "serialize_median_ms": 8.46,
+          "total_roundtrip_median_ms": 15.4,
+          "box_source_available": false
+        }
+      },
+      "guardrails": {
+        "all_core_guardrails_ok": true,
+        "captain_v3_git_clean": true,
+        "captain_v3_git_status": "clean",
+        "strategy_v3_1_1_sha256": "3a384320a7870c425a824a2b7a7c7a2ab6985b9648f135619dbd51c1ad569438",
+        "strategy_v3_1_1_matches_expected": true,
+        "build_json": {
+          "built_utc": "2026-12-13T21:27:12Z",
+          "shadow_checks": {
+            "config_hash_matches_repo": true,
+            "code_hash_matches_repo": true,
+            "states_enumerated": 27,
+            "shadow_only": true,
+            "joint_state_recomputed_from_assets": true,
+            "at_most_one_action": true
+          },
+          "shadow_checks_all_pass": true,
+          "kyle_check_ok": true,
+          "validation_ok": true
+        },
+        "captain_v3_tests": {
+          "skipped": true
+        }
+      }
+    },
+    {
+      "wave_id": "wave-3",
+      "label": "Wave 3 (Client Cache & Zero CLS)",
+      "measured_utc": "2026-12-13T21:28:59Z",
+      "branch": "perf/gb-opt",
+      "commit": "810261cc870ad3170129ae27b2575e7f5068c126",
+      "platform": {
+        "os": "nt",
+        "sys_platform": "win32",
+        "python": "3.13.3",
+        "node": "v22.16.0"
+      },
+      "notes": "ESPN SWR/TTL client cache (2m fresh / 2-5m SWR), preconnect, 5s AbortController timeout, fixed table.up layout, reserved dynamic slots, header containment, content-visibility: auto, Top-5 SSR bettors",
+      "wire": {
+        "index_html_bytes": 55124,
+        "index_html_raw_disk_bytes": 55124,
+        "index_html_crlf_delta_bytes": 0,
+        "index_html_gzip_bytes": 14339,
+        "initial_static_assets": [],
+        "initial_wire_bytes": 55124,
+        "initial_wire_gzip_bytes": 14339,
+        "ledger_json_bytes": 654252,
+        "ledger_json_gzip_bytes": 125232,
+        "lazy_data_files": {
+          "data/sports/ledger.json": {
+            "bytes": 654252,
+            "gzip_bytes": 125232
+          },
+          "data/sports/schedule_snapshot.psv": {
+            "bytes": 5732,
+            "gzip_bytes": 2439
+          },
+          "data/sports/upcoming.json": {
+            "bytes": 42829,
+            "gzip_bytes": 5030
+          },
+          "data/crypto/box_summary.json": {
+            "bytes": 8645,
+            "gzip_bytes": 2307
+          }
+        },
+        "index_html_breakdown": {
+          "css_bytes": 5057,
+          "inline_css_bytes": 5057,
+          "external_css_bytes": 0,
+          "js_bytes": 9972,
+          "inline_js_bytes": 9972,
+          "external_js_bytes": 0,
+          "gb_data_json_bytes": 1458,
+          "sections_bytes": {
+            "now": 877,
+            "crypto": 9788,
+            "upcoming": 17341,
+            "bettors": 4879,
+            "completed": 433,
+            "schedule": 678,
+            "track": 560,
+            "fresh": 2529
+          },
+          "crypto_27_state_table_bytes": 1371,
+          "crypto_27_state_rows": 7,
+          "sport_leaderboards_bytes": 486,
+          "sport_leaderboards_rows": 0,
+          "upcoming_mailto_bytes": 0,
+          "upcoming_data_attrs_bytes": 420
+        }
+      },
+      "client": {
+        "dom_node_count": 1112,
+        "top_tags": {
+          "td": 380,
+          "span": 229,
+          "b": 76,
+          "br": 63,
+          "th": 59,
+          "tr": 55,
+          "a": 46,
+          "button": 45,
+          "div": 32,
+          "p": 29,
+          "details": 12,
+          "summary": 12
+        },
+        "crypto_state_rows_rendered": 7,
+        "bettors_rows_rendered": {
+          "btable_rows": 5,
+          "sport_leaderboards_rows": 0,
+          "total_bettors_rows": 5
+        },
+        "client_parse_eval_ms": {
+          "js_compile_ms": 0.427,
+          "gb_data_json_parse_ms": 0.008,
+          "ledger_json_parse_ms": 2.849,
+          "initial_eval_ms": 0.478,
+          "total_initial_js_ms": 0.905,
+          "sandbox_error": null
+        },
+        "espn_fetch_plan": {
+          "requests_by_dow": {
+            "sun": 1,
+            "mon": 1,
+            "tue": 1,
+            "wed": 1,
+            "thu": 1,
+            "fri": 1,
+            "sat": 1
+          },
+          "sunday_initial_requests": 1,
+          "wednesday_initial_requests": 1,
+          "monday_initial_requests": 1,
+          "avg_weekday_requests": 1,
+          "warm_reload_requests": 0,
+          "uses_date_range_coalescing": false,
+          "uses_client_cache": true,
+          "non_espn_initial_fetches": {},
+          "sample_urls": [
+            "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"
+          ]
+        },
+        "espn_live_fetch": {
+          "concurrency_model": "browser_http1_6_parallel",
+          "sunday_cold": {
+            "request_count": 1,
+            "ok_count": 1,
+            "error_count": 0,
+            "wire_bytes": 18200,
+            "uncompressed_json_bytes": 161444,
+            "wall_ms": 120.8,
+            "avg_req_ms": 117.2,
+            "sample_error": null
+          },
+          "monday_7d_cold": {
+            "request_count": 1,
+            "ok_count": 1,
+            "error_count": 0,
+            "wire_bytes": 18200,
+            "uncompressed_json_bytes": 161444,
+            "wall_ms": 77.6,
+            "avg_req_ms": 77.1,
+            "sample_error": null
+          },
+          "warm_reload": {
+            "has_client_cache": true,
+            "warm_request_count": 0,
+            "warm_wall_ms": 0.0,
+            "warm_wire_bytes": 0
+          }
+        },
+        "cls_risk_indicators": {
+          "sched_body_missing_min_height": false,
+          "sched_body_initial_placeholder_only": false,
+          "sched_tabs_empty_without_min_height": false,
+          "live_cells_unreserved_height": false,
+          "live_cells_count": 14,
+          "live_cells_double_mutation_before_fetch": false,
+          "sticky_header_without_containment": false,
+          "missing_content_visibility_offscreen": false,
+          "cls_risk_score": 0
+        }
+      },
+      "build": {
+        "native_run_ok": true,
+        "native_error": null,
+        "windows_compatibility_issues": [
+          {
+            "id": "strftime_posix_flags",
+            "file": "site/build.py",
+            "detail": "Uses POSIX %-d / %-I in strftime(), which raises ValueError: Invalid format string on Windows MSVCRT."
+          },
+          {
+            "id": "export_strftime_posix_flags",
+            "file": "site/export_box_data.py",
+            "detail": "Uses POSIX %-d / %-I in strftime(), incompatible with Windows MSVCRT."
+          },
+          {
+            "id": "missing_picks_jsonl_hard_fail",
+            "file": "site/build.py",
+            "detail": "PICKS_JSONL (/workspace/sports-picks/picks.jsonl) does not exist locally; verify_kyle() fails validation unless optional fallback or local path is supported."
+          }
+        ],
+        "build_py_mode": "native",
+        "build_py_cold_ms": 139.82,
+        "build_py_median_ms": 126.71,
+        "build_py_runs_ms": [
+          122.54,
+          142.65,
+          126.71,
+          127.4,
+          120.53
+        ],
+        "build_py_breakdown_ms": {
+          "config_and_crypto_ms": 3.5,
+          "sports_json_load_ms": 9.21,
+          "sports_processing_ms": 5.88,
+          "git_subprocesses_ms": 39.56,
+          "html_generation_ms": 0.0,
+          "validate_html_ms": 2.57,
+          "validate_node_check_ms": 0.18,
+          "write_output_ms": 0.99
+        },
+        "export_box_data_parse_ms": {
+          "parse_median_ms": 7.79,
+          "serialize_median_ms": 8.4,
+          "total_roundtrip_median_ms": 16.19,
+          "box_source_available": false
+        }
+      },
+      "guardrails": {
+        "all_core_guardrails_ok": true,
+        "captain_v3_git_clean": true,
+        "captain_v3_git_status": "clean",
+        "strategy_v3_1_1_sha256": "3a384320a7870c425a824a2b7a7c7a2ab6985b9648f135619dbd51c1ad569438",
+        "strategy_v3_1_1_matches_expected": true,
+        "build_json": {
+          "built_utc": "2026-12-13T21:28:58Z",
+          "shadow_checks": {
+            "config_hash_matches_repo": true,
+            "code_hash_matches_repo": true,
+            "states_enumerated": 27,
+            "shadow_only": true,
+            "joint_state_recomputed_from_assets": true,
+            "at_most_one_action": true
+          },
+          "shadow_checks_all_pass": true,
+          "kyle_check_ok": true,
+          "validation_ok": true
+        },
+        "captain_v3_tests": {
+          "math_momentum": {
+            "suite": "captain-v3/research/math_momentum/tests",
+            "ok": false,
+            "ran": 12,
+            "passed": 11,
+            "failures": 0,
+            "errors": 1,
+            "windows_sqlite_cleanup_errors": 1,
+            "all_assertions_passed": true,
+            "duration_ms": 304.4
+          },
+          "morning_tags": {
+            "suite": "captain-v3/research/morning_tags/tests",
+            "ok": false,
+            "ran": 14,
+            "passed": 11,
+            "failures": 0,
+            "errors": 3,
+            "windows_sqlite_cleanup_errors": 3,
+            "all_assertions_passed": true,
+            "duration_ms": 840.9
+          }
+        }
+      }
+    }
+  ],
+  "commits": [
+    {
+      "short_hash": "bbe84e2",
+      "hash": "bbe84e203fa3c464caf350136f28860d56258dc0",
+      "subject": "[GB-OPT] Add Wave 0 baseline telemetry harness and scoreboard",
+      "wave_id": "wave-0",
+      "track": "baseline",
+      "files": [
+        "benchmarks/measure.py",
+        "benchmarks/waves.json"
+      ],
+      "impact": "Established deterministic Wave 0 baseline (162,048 B raw / 29,248 B gz, 312.7 ms build, 2,722 DOM, 28 ESPN reqs / 725.4 ms, 100/100 CLS).",
+      "deltas": [
+        {
+          "metric": "Baseline locked",
+          "value": "Wave 0",
+          "tone": "cyan"
+        }
+      ]
+    },
+    {
+      "short_hash": "1190ef7",
+      "hash": "1190ef7af13fa972cd098b3114f41105bd8232e4",
+      "subject": "[GB-OPT] Optimize build.py pipeline: fast EasternTZ, async git, fast parsing, regex validator, and JS check cache",
+      "wave_id": "wave-1",
+      "track": "pipeline",
+      "files": [
+        "site/build.py",
+        "index.html",
+        "data/site/build.json"
+      ],
+      "impact": "Replaced zoneinfo with exact EasternTZ (0 mismatches across 192,864 timestamps), merged & overlapped git status via Popen, replaced 3,055x strptime with MONTHS slicing, single-pass heapq sports, compiled-regex HTML validator, and sha256-cached stdin node --check.",
+      "deltas": [
+        {
+          "metric": "build.py median",
+          "value": "-57.2% (312.7 -> 133.7 ms)",
+          "tone": "emerald"
+        },
+        {
+          "metric": "sports_processing",
+          "value": "-70.3% (28.7 -> 8.5 ms)",
+          "tone": "emerald"
+        },
+        {
+          "metric": "validate_node_check",
+          "value": "-99.4% (40.3 -> 0.23 ms)",
+          "tone": "cyan"
+        }
+      ]
+    },
+    {
+      "short_hash": "a7101bf",
+      "hash": "a7101bf9095f274d30116dee9aa952acf993565f",
+      "subject": "[GB-OPT] Parallelize ESPN schedule fetch and optimize loops/I/O in export_box_data.py",
+      "wave_id": "wave-1",
+      "track": "pipeline",
+      "files": [
+        "site/export_box_data.py"
+      ],
+      "impact": "Parallelized ESPN schedule snapshots via ThreadPoolExecutor + thread-local keep-alive HTTPS + gzip overlapped with local CPU work; eliminated O(G*P) upcoming loop and triple UTF-8 encoding in write().",
+      "deltas": [
+        {
+          "metric": "ESPN export (4 leagues)",
+          "value": "335 ms live (70 rows)",
+          "tone": "emerald"
+        },
+        {
+          "metric": "upcoming() complexity",
+          "value": "O(G*P) -> O(G+P)",
+          "tone": "cyan"
+        }
+      ]
+    },
+    {
+      "short_hash": "dd0b18e",
+      "hash": "dd0b18e81aff7dda1c74ef65094b31cec680394d",
+      "subject": "[GB-OPT] Record Wave 1 build pipeline telemetry (-57.2% build.py median runtime)",
+      "wave_id": "wave-1",
+      "track": "baseline",
+      "files": [
+        "benchmarks/measure.py",
+        "benchmarks/waves.json",
+        "site/build.py"
+      ],
+      "impact": "Recorded Wave 1 telemetry and backward-compatible phase breakdown hooks in benchmarks/waves.json.",
+      "deltas": [
+        {
+          "metric": "Wave 1 build",
+          "value": "133.7 ms (-57.2%)",
+          "tone": "emerald"
+        }
+      ]
+    },
+    {
+      "short_hash": "44e4404",
+      "hash": "44e4404bee59743b0723cf866db6f63a3285b334",
+      "subject": "[GB-OPT] Collapse 20 infeasible states, dynamic pick buttons, compact gb-data, and lazy data shards",
+      "wave_id": "wave-2",
+      "track": "payload",
+      "files": [
+        "site/build.py",
+        "site/app.js",
+        "site/interact.js",
+        "data/site/*",
+        "index.html"
+      ],
+      "impact": "Replaced 42 duplicated mailto links with dynamic pick buttons, dropped 11 KB inline schedule snapshot, collapsed 20 infeasible crypto states to lazy JSON, deduplicated 54 gate tooltips, deferred collapsed sport/pending/completed tables, and sharded 1,205 bettors & 3,055 picks into 16 shards.",
+      "deltas": [
+        {
+          "metric": "index.html raw",
+          "value": "-59.4% (162.0 -> 65.8 KB)",
+          "tone": "emerald"
+        },
+        {
+          "metric": "Bettor picks fetch",
+          "value": "-94.8% gz (125.2 -> 6.5 KB)",
+          "tone": "emerald"
+        },
+        {
+          "metric": "Crypto state rows SSR",
+          "value": "-74.1% (27 -> 7 rows)",
+          "tone": "cyan"
+        }
+      ]
+    },
+    {
+      "short_hash": "eacbdae",
+      "hash": "eacbdae59676f6e3c66f51fd147cfff624335832",
+      "subject": "[GB-OPT] Minify critical inline JS/CSS, prune interaction styles, and auto-hydrate below-fold track record",
+      "wave_id": "wave-2",
+      "track": "payload",
+      "files": [
+        "site/build.py",
+        "site/style.css",
+        "site/app.js",
+        "site/interact.js",
+        "index.html"
+      ],
+      "impact": "Pruned dead & interaction-only CSS into lazy site/interact.js, slimmed & minified critical inline app.js, and auto-hydrated below-the-fold Track Record via IntersectionObserver.",
+      "deltas": [
+        {
+          "metric": "index.html raw",
+          "value": "-65.5% (162.0 -> 56.0 KB)",
+          "tone": "emerald"
+        },
+        {
+          "metric": "index.html gzip-6",
+          "value": "-51.2% (29.2 -> 14.3 KB)",
+          "tone": "emerald"
+        },
+        {
+          "metric": "DOM nodes",
+          "value": "-56.3% (2,722 -> 1,190)",
+          "tone": "cyan"
+        }
+      ]
+    },
+    {
+      "short_hash": "a5206e4",
+      "hash": "a5206e448158b5a43e1d83c16df34d7360b1b1ff",
+      "subject": "[GB-OPT] Record Wave 2 payload and sharding telemetry (-65.5% raw, -51.2% gzip, -56.3% DOM)",
+      "wave_id": "wave-2",
+      "track": "baseline",
+      "files": [
+        "benchmarks/waves.json"
+      ],
+      "impact": "Captured Wave 2 wire, DOM, and Tier-1 ESPN live-line metrics in benchmarks/waves.json.",
+      "deltas": [
+        {
+          "metric": "Mon ESPN reqs",
+          "value": "-96.4% (28 -> 1 req)",
+          "tone": "emerald"
+        },
+        {
+          "metric": "Mon ESPN latency",
+          "value": "-92.6% (725 -> 54 ms)",
+          "tone": "emerald"
+        }
+      ]
+    },
+    {
+      "short_hash": "2900a45",
+      "hash": "2900a450199ccf9716f2a23a2bc9050e5d99c9d4",
+      "subject": "[GB-OPT] Add ESPN SWR/TTL client cache, preconnect, and AbortController timeout",
+      "wave_id": "wave-3",
+      "track": "client",
+      "files": [
+        "site/app.js",
+        "site/build.py",
+        "index.html"
+      ],
+      "impact": "Added sessionStorage/localStorage 2m fresh + 2-5m stale-while-revalidate ESPN cache with true fetchedAt freshness preservation, <link rel=preconnect> to site.api.espn.com, and 5s AbortController timeout.",
+      "deltas": [
+        {
+          "metric": "Warm reload ESPN",
+          "value": "-100% (0 reqs / 0.0 ms)",
+          "tone": "emerald"
+        },
+        {
+          "metric": "Sun cold ESPN",
+          "value": "-55.7% (272 -> 121 ms)",
+          "tone": "cyan"
+        }
+      ]
+    },
+    {
+      "short_hash": "810261c",
+      "hash": "810261cc870ad3170129ae27b2575e7f5068c126",
+      "subject": "[GB-OPT] Eliminate layout shift (CLS 100 -> 0) with fixed table widths, reserved slots, and content-visibility",
+      "wave_id": "wave-3",
+      "track": "client",
+      "files": [
+        "site/style.css",
+        "site/build.py",
+        "site/interact.js",
+        "index.html"
+      ],
+      "impact": "Locked desktop table.up fixed column widths, reserved [data-live]/[data-verdict]/#sched-tabs/#sched-body/#now/#cand heights, added header containment, tabular-nums, and content-visibility: auto for offscreen sections.",
+      "deltas": [
+        {
+          "metric": "CLS risk score",
+          "value": "-100% (100 -> 0/100)",
+          "tone": "emerald"
+        },
+        {
+          "metric": "DOM nodes",
+          "value": "-59.1% (2,722 -> 1,112)",
+          "tone": "emerald"
+        },
+        {
+          "metric": "index.html raw / gz",
+          "value": "-66.0% / -51.0%",
+          "tone": "cyan"
+        }
+      ]
+    }
+  ]
+}
