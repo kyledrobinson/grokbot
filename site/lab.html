@@ -52,6 +52,7 @@
 <div class="rail" role="group" aria-label="Review">
 <button type="button" data-panel="perps" aria-pressed="true">Perpetuals</button>
 <button type="button" data-panel="leans" aria-pressed="false">Sports leans</button>
+<button type="button" data-panel="bettor-view" aria-pressed="false">Bettor intelligence</button>
 <button type="button" data-panel="contracts" aria-pressed="false">Calls &amp; puts</button>
 </div>
 <div id="perps">
@@ -79,7 +80,7 @@
 <div id="sporthead"></div>
 <label>Watchlist · paste @handles separated by spaces or commas<input id="handles" placeholder="All tracked accounts" autocomplete="off" spellcheck="false"></label>
 <div class="inputs">
-<label>Count<select id="filter"><option value="all">All tracked</option><option value="fixed">Fixed league panel · v1</option><option value="league">League specialists</option><option value="30">30+ same league</option></select></label>
+<label>Count<select id="filter"><option value="all">All tracked</option><option value="fixed">Fixed league panel · v1</option><option value="league">League screen</option><option value="30">30+ same league</option></select></label>
 <label>League<select id="league"><option value="">All leagues</option></select></label>
 </div>
 <p id="listnote"></p><div id="matchups" aria-live="polite"></div>
@@ -87,9 +88,10 @@
 <div id="snapshot-test"></div>
 <h3>Exploratory comparison from logged picks</h3>
 <div id="sportscores"></div>
-<p>Each game gets one score. The test nudges the estimated chance 3 percentage points toward a majority, capped at 1–99%. Crowd needs three voters. Specialists need two voters with at least 10 earlier same-league games each and a positive average result versus their prices. Ties sit out. The third row compares with nudging the favourite by the same amount, excluding even prices. The last compares with the original price only when the crowd favoured the underdog.</p>
+<p>Each game gets one score. The test nudges the estimated chance 3 percentage points toward a majority, capped at 1–99%. Crowd needs three voters. The league screen needs two voters with at least 10 earlier same-league games each and a positive average result versus their prices. Ties sit out. The third row compares with nudging the favourite by the same amount, excluding even prices. The last compares with the original price only when the crowd favoured the underdog.</p>
 <p>This second benchmark uses the median implied price across logged picks. These prices were observed at different times. Kickoff and settlement timestamps are incomplete, so this is an exploratory comparison. The watchlist changes the tally only. It cannot rewrite this test or issue a bet.</p>
 </div>
+<div id="bettor-view" hidden>@@BETTOR_VIEW@@</div>
 <div id="contracts" hidden>
 <h3>One long option at expiry</h3>
 <p>Enter a Questrade chain manually. Use one currency for all fields and verify the contract multiplier. This estimates intrinsic value at expiry for a standard linear payoff. No brokerage connection or orders.</p>
@@ -130,7 +132,7 @@ document.querySelectorAll('#evidence [data-panel]').forEach(btn=>btn.onclick=()=
   el.setAttribute('aria-pressed',String(el===btn)); $(el.dataset.panel).hidden=el!==btn;
  });
  if(btn.dataset.panel==='leans')leans();
- $('method').hidden=btn.dataset.panel==='contracts';
+ $('method').hidden=['contracts','bettor-view'].includes(btn.dataset.panel);
 });
 const dates=Object.keys(c.days), a=c.scores;
 $('date-range').textContent=dates[0]+' → '+dates.at(-1)+' · '+c.n+' runs · BTC, ETH, SOL';

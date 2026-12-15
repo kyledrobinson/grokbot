@@ -3,6 +3,7 @@ import datetime as dt
 import direction
 import window_review
 import sports_check
+import bettors
 import quote_health
 import json
 import math
@@ -241,7 +242,7 @@ def history(ledger):
             continue
         first = side==teams[0]
         events[(date, sport, j)].append(dict(name=normalize(name), side=int(first),
-            price=price/100, win=int(result=='W'), post=post_id(url), posted=posted))
+            price=price/100, win=int(result=='W'), label=title, pick=side, post=post_id(url), posted=posted))
     for (date, sport, j), rows in sorted(events.items()):
         votes = distinct(sorted(rows,key=lambda v:v['posted']))
         winners = {v['side'] if v['win'] else 1-v['side'] for v in votes}
@@ -316,7 +317,7 @@ def committed_boards():
             continue
 
 
-def archived_scores(ledger, boards, settlements=None):
+def archived_events(ledger, boards):
     """Same price and snapshot for both forecasts. Only unique exact game joins."""
     outcomes = defaultdict(set)
     for i, j, _, side, _, result, *_ in ledger['P']:
@@ -365,19 +366,33 @@ def archived_scores(ledger, boards, settlements=None):
         prospective = (published.astimezone(ET).date().isoformat()>=sports_check.WATCH['start']
                        and bool(g.get('market_id')))
         events.append((day.isoformat(),g,votes,y,lock-price<=dt.timedelta(hours=1),prospective))
+    return events
+
+
+def archived_scores(ledger, boards, settlements=None):
+    events = archived_events(ledger,boards)
     return dict(boards=len(events), **sports_check.evaluate(events,paired,settlements))
+
+
+def bettor_report(ledger, boards=None, settlements=None):
+    events = archived_events(ledger,committed_boards() if boards is None else boards)
+    return bettors.build(ledger,list(history(ledger)),events,settlements)
 
 
 def report(ledger, upcoming, db=None, boards=None, settlements=None):
     runs = [json.loads(p.read_text(encoding='utf-8')) for p in sorted(RECORDS.glob('MM-*.json'))]
     sport = sports(ledger,upcoming)
-    sport['archived'] = archived_scores(ledger,committed_boards() if boards is None else boards,settlements)
+    events = archived_events(ledger,committed_boards() if boards is None else boards)
+    sport['archived'] = dict(boards=len(events), **sports_check.evaluate(events,paired,settlements))
+    sport['bettors'] = bettors.build(ledger,list(history(ledger)),events,settlements)
     return {'crypto':crypto(runs, db), 'sports':sport}
 
 
 def markup(data):
     doc = (ROOT/'site/lab.html').read_text(encoding='utf-8')
-    return doc.replace('@@REPORT@@', json.dumps(data,allow_nan=False,separators=(',',':')).replace('<','\\u003c'))
+    small = dict(data,sports={k:v for k,v in data['sports'].items() if k!='bettors'})
+    doc = doc.replace('@@BETTOR_VIEW@@',bettors.html(data['sports']['bettors']) if 'bettors' in data['sports'] else '')
+    return doc.replace('@@REPORT@@', json.dumps(small,allow_nan=False,separators=(',',':')).replace('<','\\u003c'))
 
 
 if __name__=='__main__':
@@ -386,11 +401,16 @@ if __name__=='__main__':
     parser.add_argument('--db', type=Path, help='Optional Captain database, read-only')
     parser.add_argument('--html', action='store_true')
     parser.add_argument('--picks', type=Path, help='Optional private JSONL for stable forward settlements')
+    parser.add_argument('--bettors', action='store_true',help='Standalone bettor research HTML, no crypto input needed')
     args = parser.parse_args()
     settlements = None
     if args.picks:
         with args.picks.open(encoding='utf-8') as log:
             settlements = sports_check.wins_by_id(log)
+    if args.bettors:
+        ledger = json.loads((ROOT/'data/sports/ledger.json').read_text(encoding='utf8'))
+        print(bettors.html(bettor_report(ledger,settlements=settlements),standalone=True))
+        raise SystemExit
     db = sqlite3.connect(args.db.resolve().as_uri()+'?mode=ro', uri=True) if args.db else None
     data = report(*(json.loads((ROOT/'data/sports'/f'{k}.json').read_text()) for k in ('ledger','upcoming')),db,settlements=settlements)
     if args.html:

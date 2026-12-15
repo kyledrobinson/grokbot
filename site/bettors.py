@@ -141,6 +141,7 @@ def build(ledger,events,archives,settlements=None):
                              panel=name in WATCH['leagues'].get(sport,{}),
                              archive=effects.get((sport,name))))
     return dict(asof=ledger['meta']['generated_utc'],profiles=profiles,boards=games,
+                roster={s:sorted(r) for s,r in WATCH['leagues'].items()},
                 pairs=[[s,a,b,*pair_summary(values)] for (s,a,b),values in sorted(pairs.items())
                        if len(values)>=5],events=len(events),snapshots=len(archives),
                 accounts=len({n for _,n in rows}),start=WATCH['start'])

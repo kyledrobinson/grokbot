@@ -68,3 +68,27 @@ class Accounts(unittest.TestCase):
         d=b.build(l,[],[])
         self.assertEqual((d['profiles'],d['boards'],d['accounts']),([],[],0))
         json.dumps(d,allow_nan=False)
+
+    def test_render_is_safe_for_script_context(self):
+        data=dict(names=['</script><img src=x>'])
+        page=b.html(data,True)
+        self.assertNotIn('<img src=x>',page)
+        self.assertNotIn('@@BETTORS@@',page)
+        raw=page.split('id="bi-data">')[1].split('</script>')[0]
+        self.assertEqual(json.loads(raw),data)
+
+    def test_snapshot_result_reconciles_with_ledger(self):
+        from evidence import bettor_report, stamp
+        f=[['@Source','tout','',[],{'nfl':[.5,1]}]]
+        l=dict(meta=dict(generated_utc='2026-12-09T23:00:00Z'),K=['clv','clvn'],F=f,
+               P=[[0,0,'Dec 9 5:00pm','A',55,'W',0,'https://x.com/user/status/1']],
+               G=[['A vs. B','nfl','Dec 9']])
+        g=archive()[1]
+        g.update(start_utc='2026-12-09T23:00:00Z',price_as_of='2026-12-09T22:00:00Z',
+                 tracked=[dict(kind='tout',call='side',side='A',name='@SOURCE',post='https://x.com/user/status/1')])
+        result=bettor_report(l,[(stamp(g['price_as_of']),dict(games=[g]))])
+        p=result['profiles'][0]
+        self.assertEqual(p['clv'],[.5,1])
+        self.assertEqual(p['record'],[1,1,.55])
+        self.assertEqual(p['archive'][:4],[1,0,0.,1])
+        self.assertEqual(result['boards'][0]['y'],1)

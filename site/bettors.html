@@ -1,0 +1,195 @@
+<section id="bi" aria-label="Bettor intelligence">
+<style>
+#bi{--paper:#101c26;--ink:#edf3f9;--mut:#a7bbcb;--mint:#73eac3;--bad:#ffb788;--rule:#2b404e;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:clamp(14px,3.4vw,40px);border-radius:14px;min-width:0;color-scheme:dark}
+#bi *{box-sizing:border-box}#bi [hidden]{display:none!important}#bi .bi-tag,#bi .bi-label{font:600 11px/1.5 ui-monospace,monospace;color:var(--mint);letter-spacing:.11em;text-transform:uppercase}
+#bi .bi-label{color:var(--mut)}#bi h2{color:var(--ink);font-size:clamp(25px,4.5vw,44px);letter-spacing:-.05em;line-height:1.1;margin:10px 0}
+#bi h3{color:var(--ink);font-size:19px;letter-spacing:-.03em;margin:0 0 8px;overflow-wrap:anywhere}
+#bi p{margin:6px 0 14px;color:var(--mut);font-size:14px;max-width:85ch}#bi small{color:var(--mut);font-size:12px}
+#bi button,#bi input,#bi select{border-radius:7px;background:#162734;border:1px solid #3c5465;min-height:40px;max-width:100%;padding:8px 12px;color:var(--ink);font:inherit;font-size:14px}
+#bi button{cursor:pointer}#bi button:disabled{opacity:.45;cursor:default}#bi button[aria-pressed=true]{background:var(--mint);color:#0d2825;border-color:var(--mint);font-weight:650}#bi button:hover{border-color:var(--mint)}
+#bi :focus-visible{outline:3px solid #ffc66d;outline-offset:2px}#bi label{color:var(--mut);font-size:13px;display:block}
+#bi label>*{display:block;margin-top:5px;width:100%}#bi .bi-row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:15px 0}
+#bi .bi-wide{flex:1 1 210px;min-width:0}#bi .bi-tray{border-block:1px solid var(--rule);margin:20px 0;padding:12px 0}
+#bi .bi-tray button{flex:auto}#bi .bi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px;margin:12px 0}
+#bi .bi-card{background:#162733;padding:14px;border-radius:10px;min-width:0;border:1px solid var(--rule)}
+#bi .bi-card b{display:block;color:var(--ink);font:600 clamp(19px,2.6vw,26px)/1.45 ui-monospace,monospace;letter-spacing:-.04em}
+#bi .bi-pos{color:var(--mint)!important}#bi .bi-neg{color:var(--bad)!important}
+#bi .tw{overflow:auto;max-height:560px}#bi table{min-width:100%;width:100%;font-size:14px;border-collapse:collapse;white-space:nowrap}
+#bi th,#bi td{padding:10px 9px;border:0;border-bottom:1px solid var(--rule);text-align:right;background:transparent;color:inherit;white-space:normal}
+#bi th{font-size:12px;color:var(--mut);font-weight:550;background:var(--paper);position:sticky;top:0;z-index:1}
+#bi th:first-child,#bi td:first-child{text-align:left}#bi td:first-child{overflow-wrap:anywhere}#bi .bi-who{text-align:left;color:var(--mint);background:none;border:none;padding:0;min-height:30px;font-weight:650;overflow-wrap:anywhere}
+#bi .bi-who:hover{text-decoration:underline}#bi .bi-focus{padding:17px;border:1px solid #396055;border-radius:10px;margin:18px 0;background:#0e1a21}
+#bi details{margin:14px 0;border-top:1px solid var(--rule);padding:12px 0 0}#bi summary{cursor:pointer;color:var(--mint);font-size:14px}
+#bi .bi-scale{height:6px;background:#314454;border-radius:4px;position:relative;margin:10px 0}#bi .bi-scale span{display:block;background:var(--mint);height:100%;border-radius:4px}#bi .bi-scale i{position:absolute;top:-4px;width:2px;height:14px;background:#fff}
+#bi .bi-between{justify-content:space-between;align-items:center;margin:0 0 10px}
+@media(max-width:680px){
+#bi .bi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#bi .bi-card{padding:10px}#bi .bi-card b{font-size:19px}
+#bi .bi-row>label{flex:1 1 130px;min-width:0}#bi .bi-row>label.bi-wide{flex-basis:100%}
+#bi .tw{max-height:none}#bi thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+#bi table,#bi tbody,#bi tr{display:block;width:100%;min-width:0;white-space:normal}#bi tr{border-bottom:1px solid var(--rule);padding:7px 0}
+#bi td{display:flex;justify-content:space-between;align-items:center;text-align:right;overflow-wrap:anywhere;gap:12px;padding:3px 0;border:none}
+#bi td:first-child{color:var(--mint);font-weight:600}#bi td:not(:first-child):before{content:attr(data-label);color:var(--mut);font-size:12px;text-align:left;flex-shrink:0}
+#bi .bi-focus{padding:12px}#bi .bi-label{font-size:10px}}
+</style>
+<div class="bi-row bi-between"><span class="bi-tag">GrokBot &nbsp; / &nbsp; Paper research</span><span class="bi-label" id="bi-date"></span></div>
+<h2>Bettor intelligence</h2>
+<p id="bi-intro"></p>
+<div class="bi-row bi-tray">
+<button type="button" id="bi-tab0" aria-pressed="true">Accounts</button>
+<button type="button" id="bi-tab1" aria-pressed="false">Overlap</button>
+<button type="button" id="bi-tab2" aria-pressed="false">Panel replay</button>
+</div>
+<div class="bi-row">
+<label>League<select id="bi-sport"><option value="">All leagues</option></select></label>
+<label class="bi-wide" id="bi-query-label">Find an account<input id="bi-query" type="search" autocomplete="off" placeholder="@handle" spellcheck="false"></label>
+<label id="bi-min-label">Minimum games<select id="bi-min"><option value="10">10 games</option><option value="1">1 game</option><option value="5">5 games</option><option value="20">20 games</option><option value="30">30 games</option></select></label>
+<label id="bi-sort-label">Order by<select id="bi-sort"><option value="n">Most games</option><option value="dates">Most dates</option><option value="clv">Highest CLV</option><option value="floor">After removing a date</option><option value="against">Against crowd games</option><option value="impact">Most changed calls</option></select></label>
+</div>
+<div id="bi-pane0">
+<div id="bi-account"></div>
+<div id="bi-list"></div>
+<div class="bi-row bi-between"><button id="bi-prev" type="button">Previous</button><small id="bi-range" aria-live="polite"></small><button id="bi-next" type="button">Next</button></div>
+</div>
+<div id="bi-pane1" hidden><h3>How often do two accounts agree?</h3>
+<p>Each pair shares at least five games in one league. The favourite column counts agreements where both prices exceeded 50%. The last column counts agreements logged within 15 minutes of one another. Similar selections alone cannot establish copying or independence.</p>
+<div id="bi-pairs"></div></div>
+<div id="bi-pane2" hidden>
+<h3>Would the lean survive a recount?</h3>
+<div class="bi-row"><label>Pool<select id="bi-pool"><option value="panel">Fixed league panel</option><option value="all">All tracked accounts</option><option value="mine">My handles</option></select></label>
+<label class="bi-wide">My handles<input id="bi-mine" placeholder="@name, @another" autocomplete="off" spellcheck="false"></label>
+<label>Price timing<select id="bi-fresh"><option value="all">Fresh at snapshot</option><option value="lock">Fresh at 30 min</option></select></label>
+<label>Count<select id="bi-group"><option value="one">One per account</option><option value="group">Group similar votes</option></select></label></div>
+<div id="bi-games" aria-live="polite"></div>
+<details><summary>How the replay works</summary><p>Use the last committed board 30 minutes to 24 hours before start with prices at most an hour old at commit. The tighter timing option checks price age again 30 minutes before start. Repeated or conflicting handles and shared posts are filtered. Only voters with a post reference count here.</p>
+<p>The fixed panel includes accounts with ten or more unique settled league games through December 10, 2026. The fixed panel and custom lists require two voters. The full crowd needs three. A tie abstains. Grouping connects selected accounts with at least 80% agreement on five or more shared games across at least three dates in the same league, ending at least four calendar days earlier. Connected groups count once when unanimous and abstain when split. This is a sensitivity check.</p>
+<p>For each majority, shift the first team’s midpoint by three percentage points toward the winning vote, bounded at 1–99%. Compare squared probability error against the original midpoint on identical settled games. Negative differences favour the shift. Selecting accounts after seeing results makes this replay exploratory.</p></details>
+</div>
+<details><summary>Data quality and scoring rules</summary>
+<p>Each profile uses unique settled account and game pairs within one league. Opposite calls and shared post identifiers are excluded. Expected wins sum the implied probabilities at recorded pick prices. Excess is the difference between win rate and average implied probability, in percentage points. The date check removes each Toronto game date in turn and reports the lowest remaining excess.</p>
+<p>Closing-line value (CLV) is the exported mean closing price minus pick price in cents. Its reported sample can differ from the filtered games. Individual closes and reliable publication times are unavailable in the compact log. No CLV is used to select past votes. Against the crowd requires a majority of the other voters, with at least three other accounts present, with the account itself removed.</p>
+<p>Archived results use committed pregame snapshots. Historical outcomes use one exact league, date and matchup. New panel outcomes require a stable game ID in the separate results log. Removing one account can erase quorum, break a tie or leave the call unchanged. When no call qualifies the forecast stays at the midpoint. Dates, markets and sources overlap. These figures do not establish skill or executable returns.</p>
+</details>
+<script type="application/json" id="bi-data">@@BETTORS@@</script>
+<script>
+(function(){
+'use strict';
+const el=k=>document.getElementById('bi-'+k),D=JSON.parse(el('data').textContent),rows=D.profiles;
+const esc=x=>String(x).replace(/[&<>"']/g,a=>'&#'+a.charCodeAt(0)+';');
+const num=(x,n=1)=>Number.isFinite(x)?x.toFixed(n):'—';
+const delta=(x,n=1,unit='',flip=false)=>Number.isFinite(x)?'<span class="'+(x===0?'':(x>0)!==flip?'bi-pos':'bi-neg')+'">'+(x>0?'+':'')+num(x,n)+unit+'</span>':'—';
+const excess=([n,w,e])=>n?100*(w-e)/n:null;
+const record=([n,w])=>n?w+'–'+(n-w):'—';
+const tag=s=>esc(s.toUpperCase());
+const table=(heads,items)=>items.length?'<div class="tw" tabindex="0"><table><thead><tr>'+heads.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+items.map(r=>'<tr>'+r.map((v,i)=>'<td data-label="'+esc(heads[i])+'">'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p>No matching records.</p>';
+const cards=items=>'<div class="bi-grid">'+items.map(([l,v,n])=>'<div class="bi-card"><div class="bi-label">'+l+'</div><b>'+v+'</b><small>'+n+'</small></div>').join('')+'</div>';
+let tab=0,page=0,chosen=null;
+const limit=10, key='grokbot.bettors.v1';
+const name=p=>'<button type="button" class="bi-who" data-bi-index="'+rows.indexOf(p)+'">@'+esc(p.name)+'</button>';
+const clv=p=>p.clv?delta(p.clv[0],2,'¢'):'—';
+const league=s=>!el('sport').value||s===el('sport').value;
+el('date').textContent='Snapshot  /  '+D.asof.slice(0,10);
+el('intro').textContent=D.accounts.toLocaleString('en-CA')+' accounts across '+D.events+' settled games. '+rows.filter(p=>p.record[0]>=10).length+' league records have at least ten games. Select a handle to inspect the evidence.';
+for(const s of [...new Set(rows.map(p=>p.sport))].sort())el('sport').add(new Option(s.toUpperCase(),s));
+try{el('mine').value=localStorage.getItem(key)||'';}catch{}
+function handles(){return new Set(el('mine').value.toLowerCase().split(/[\s,]+/).map(v=>v.replace(/^@/,'')).filter(Boolean));}
+function save(){try{localStorage.setItem(key,el('mine').value);}catch{}}
+function detail(p){
+ if(!p){el('account').innerHTML='';return;}
+ const [n,w,e]=p.record,a=p.archive,m=handles(),inside=m.has(p.name);
+ const splits=[['Favourites',p.fav],['Underdogs',p.dog],['Against the crowd',p.against]];
+ const note=n<10?'Fewer than ten outcomes.':p.days<10?'Results span fewer than ten game dates.':p.floor<=0?'Removing a single date leaves zero or negative excess in at least one case.':'Excess stayed positive after removing any one date.';
+ el('account').innerHTML='<div class="bi-focus"><div class="bi-row bi-between"><div><div class="bi-tag">'+tag(p.sport)+(p.panel?' &nbsp; / &nbsp; Fixed panel':' &nbsp; / &nbsp; Tracked')+'</div><h3>@'+esc(p.name)+'</h3></div><button type="button" id="bi-add">'+(inside?'Remove from my list':'+ Add to my list')+'</button></div>'+
+ cards([['Win / loss',record(p.record),n+' games · '+p.days+' dates'],['Expected wins',num(e,2),w+' actual wins'],['Mean CLV',clv(p),p.clv?p.clv[1]+' reported closes':'No closing data'],['Drop one date',delta(p.floor,1,' pp'),'Lowest excess left']])+
+ '<div class="bi-scale"><span style="width:'+num(100*w/n)+'%"></span><i style="left:'+num(100*e/n)+'%"></i></div><p>Won '+num(100*w/n)+'% &nbsp; · &nbsp; White mark at '+num(100*e/n)+'% implied &nbsp; · &nbsp; '+delta(excess(p.record),1,' pp')+'</p><p>'+note+' '+(a?a[0]+' settled pregame snapshots, '+a[1]+' crowd calls changed on removal.':'No matched pregame results.')+'</p>'+
+ '<details><summary>Inspect price splits, crowd impact and recent picks</summary>'+
+ table(['Subset','Games','W–L','Expected wins','Excess'],splits.map(([label,v])=>[label,v[0],record(v),num(v[2],2),delta(excess(v),1,' pp')]))+
+ '<p>Against the crowd can overlap either price band. Even prices are outside both bands.</p>'+
+ (a?'<h3>Pregame influence</h3><p>Across '+a[0]+' settled snapshots, adding this account changed the crowd’s average Brier error by '+delta(a[2],5,'',true)+'. Tilting the midpoint toward this account alone changed it by '+delta(a[4],5,'',true)+'. Lower is better. '+a[3]+' had fresh prices at the 30-minute cutoff, including '+a[5]+' from the forward period.</p>':'')+
+ table(['Matchup','Date','Pick','Price','Result'],p.recent.map(([d,g,s,v,y])=>[esc(g),esc(d),esc(s),num(v*100,1)+'¢',y?'W':'L']))+'</details></div>';
+ el('add').onclick=()=>{if(inside)m.delete(p.name);else m.add(p.name);el('mine').value=[...m].map(x=>'@'+x).join(', ');save();el('pool').value='mine';detail(p);};
+}
+function accounts(q){
+ const order=p=>({n:p.record[0],dates:p.days,clv:p.clv?.[0],floor:p.floor,against:p.against[0],impact:p.archive?.[1]})[el('sort').value]??-Infinity;
+ const pool=rows.filter(p=>league(p.sport)&&p.name.includes(q)&&(q||p.record[0]>=Number(el('min').value))).sort((a,b)=>order(b)-order(a)||b.record[0]-a.record[0]||a.name.localeCompare(b.name));
+ const subset=pool.slice(page*limit,(page+1)*limit);
+ if(!subset.includes(chosen))chosen=subset[0];
+ detail(chosen);
+ el('list').innerHTML='<h3>League records</h3><p>'+(q?'Search includes all sample sizes. ':'')+'CLV shows whether the price moved toward the pick. A positive average alone cannot establish consistent skill.</p>'+
+ table(['Account','League','Games','W–L','Excess','CLV','Against crowd W–L'],subset.map(p=>[name(p),tag(p.sport),p.record[0],record(p.record),delta(excess(p.record),1,' pp'),clv(p),record(p.against)]));
+ el('prev').disabled=!page;el('next').disabled=(page+1)*limit>=pool.length;
+ el('range').textContent=pool.length?(page*limit+1)+'–'+(page*limit+subset.length)+' of '+pool.length:'No results';
+}
+function overlap(q){
+ const pairs=D.pairs.filter(([s,a,b])=>league(s)&&(a.includes(q)||b.includes(q))).sort((a,b)=>b[3]-a[3]||b[5]-a[5]);
+ el('pairs').innerHTML=table(['Pair','League','Games','Dates','Agreed','Both favourites','Within 15 min'],pairs.map(([s,a,b,n,d,c,f,t])=>['@'+esc(a)+'<br>@'+esc(b),tag(s),n,d,c+' / '+n,f,t]));
+}
+function recount(g,votes,group){
+ const side=new Map(votes),adj=new Map(votes.map(([n])=>[n,[]]));
+ if(group)for(const [a,b] of g.edges)if(side.has(a)&&side.has(b)){adj.get(a).push(b);adj.get(b).push(a);}
+ const seen=new Set(),count=[0,0];
+ for(const [name] of votes){
+  if(seen.has(name))continue;
+  const todo=[name],picks=new Set();
+  while(todo.length){const n=todo.pop();if(seen.has(n))continue;seen.add(n);picks.add(side.get(n));todo.push(...adj.get(n));}
+  if(picks.size===1)count[side.get(name)]++;
+ }
+ return count;
+}
+function replay(){
+ const pool=el('pool').value,group=el('group').value==='group',lock=el('fresh').value==='lock',mine=handles();
+ const roster=new Set(Object.entries(D.roster).flatMap(([s,names])=>names.map(n=>s+'/'+n)));
+ const minimum=pool==='all'?3:2,results=[];
+ let calls=0,loss=0,graded=0,cuts=0,correct=0,dogs=0,dogWins=0,favWins=0,directional=0,favLoss=0;
+ const days=new Map();
+ for(const g of D.boards){
+  if(!league(g.sport)||(lock&&!g.fresh))continue;
+  const vs=g.votes.filter(([n])=>pool==='all'||(pool==='mine'?mine.has(n):roster.has(g.sport+'/'+n)));
+  if(!vs.length)continue;
+  const [left,right]=recount(g,vs,group);
+  cuts+=vs.length-left-right;
+  const side=left+right<minimum||left===right?null:Number(right>left);
+  let diff=null;
+  if(side!==null){
+   calls++;
+   if(g.y!==null){
+    graded++;correct+=Number(g.y===1-side);
+    const adjusted=Math.min(.99,Math.max(.01,g.price+(side?-.03:.03)));
+    diff=(adjusted-g.y)**2-(g.price-g.y)**2;loss+=diff;
+    const day=days.get(g.day)||[0,0];day[0]++;day[1]+=diff;days.set(g.day,day);
+    if(g.price!==.5){
+     const fav=Number(g.price<.5);directional++;favWins+=Number(g.y===1-fav);
+     if(fav!==side){dogs++;dogWins+=Number(g.y===1-side);}
+     const tilt=Math.min(.99,Math.max(.01,g.price+(fav?-.03:.03)));
+     favLoss+=(adjusted-g.y)**2-(tilt-g.y)**2;
+    }
+   }
+  }
+  const title=esc(g.teams.join(' / '));
+  results.push([title,tag(g.sport)+' · '+esc(g.day),left+' – '+right,side===null?'Pass':esc(g.teams[side]),g.y===null?'Pending':esc(g.teams[1-g.y]),delta(diff,4,'',true)]);
+ }
+ const biggest=[...days].sort((a,b)=>b[1][0]-a[1][0])[0];
+ const comparison=graded?'<p>'+graded+' calls span '+days.size+' game date'+(days.size===1?'':'s')+'. '+esc(biggest[0])+' accounts for '+biggest[1][0]+' of them. '+(days.size>1?'Without that date, the Brier change is '+delta((loss-biggest[1][1])/(graded-biggest[1][0]),5,'',true)+'.':'A single slate cannot establish consistency.')+'</p>'+
+ (directional?'<p>On '+directional+' games with a favourite, the favourite won '+favWins+'. The panel picked '+dogs+' underdogs and got '+dogWins+' right. Compared with tilting toward the favourite on these same games, the panel’s Brier change is '+delta(favLoss/directional,5,'',true)+'.</p>':''):'';
+ el('games').innerHTML=cards([['With votes',results.length,'Selected games'],['Majorities',calls,minimum+' voters required'],['Correct',graded?correct+' / '+graded:'—','Settled calls'],['Brier change',graded?delta(loss/graded,5,'',true):'—','Lower is better']])+
+ comparison+'<p>'+(group?cuts+' votes removed by grouping. ':'')+'Votes follow team order. Pass means a tie or too few votes. The fixed panel used activity through December 10, 2026. Earlier games overlap the selection period. This replay cannot validate the panel on new data.</p>'+
+ (D.snapshots?table(['Matchup','League / date','Votes','Lean','Winner','Brier change'],results.reverse()):'<p>No eligible board history in this checkout.</p>');
+}
+function draw(){
+ const q=el('query').value.trim().toLowerCase().replace(/^@/,'');
+ if(!tab)accounts(q);else if(tab===1)overlap(q);else replay();
+}
+function reset(){page=0;chosen=null;draw();}
+for(let i=0;i<3;i++)el('tab'+i).onclick=()=>{
+ tab=i;
+ for(let j=0;j<3;j++){el('pane'+j).hidden=j!==i;el('tab'+j).setAttribute('aria-pressed',String(j===i));}
+ el('query-label').hidden=i===2;el('sort-label').hidden=el('min-label').hidden=i!==0;reset();
+};
+for(const id of ['sport','min','sort','pool','group','fresh'])el(id).onchange=reset;
+el('query').oninput=reset;
+el('list').onclick=ev=>{const btn=ev.target.closest('[data-bi-index]');if(btn){chosen=rows[Number(btn.dataset.biIndex)];detail(chosen);el('account').scrollIntoView({block:'nearest'});}};
+el('mine').oninput=()=>{el('pool').value='mine';save();draw();};
+el('prev').onclick=()=>{page--;draw();};el('next').onclick=()=>{page++;draw();};
+draw();
+})();
+</script>
+</section>
