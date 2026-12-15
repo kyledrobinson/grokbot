@@ -10,6 +10,7 @@ Never writes under captain-v3/. Stdlib only, no network."""
 import datetime as dt, glob, hashlib, html, json, math, os, re, shutil, subprocess, sys, tempfile
 from html.parser import HTMLParser
 import evidence
+import sports_check
 import quote_health
 from zoneinfo import ZoneInfo
 
@@ -341,7 +342,11 @@ def main():
     v3_hash = sha(rd("captain-v3/config/strategy-v3.1.1.json"))
     calls = {g["id"]: board_call(g, now, up["consensus_as_of_utc"]) for g in S["games"]}
 
-    review = evidence.report(S["led"], up)
+    settlements = None
+    if os.path.exists(PICKS_JSONL):
+        with open(PICKS_JSONL, encoding="utf-8") as log:
+            settlements = sports_check.wins_by_id(log)
+    review = evidence.report(S["led"], up, settlements=settlements)
     # ---- NOW cards ----
     q0 = r["opportunity_queue"][0]
     b_m, b_s, b_v = q0["market"], q0["side"].lower(), q0["ev_lcb"]
@@ -569,7 +574,7 @@ Built {now.astimezone(ET).strftime("%a %b %-d, %Y %-I:%M %p ET")} from <a href="
                            "price_snapshot_utc": price_ts, "consensus_utc": up["consensus_as_of_utc"], "schedule_snapshot_utc": S["sched_meta"]["fetched_utc"], "schedule_games": len(S["sched"])},
                 "inputs": {p: sha(open(os.path.join(ROOT, p), "rb").read()) for p in ["data/sports/ledger.json", "data/sports/upcoming.json", "data/sports/schedule_snapshot.psv",
                                                                                    "data/crypto/box_summary.json"]},
-                "review": {"quote_health": review["crypto"]["health"], "direction": review["crypto"]["direction"], "runs": review["crypto"]["n"], "scores": review["crypto"]["scores"], "sports": review["sports"]["tests"], "pregame": review["sports"]["archived"]},
+                "review": {"windows": review["crypto"]["windows"], "quote_health": review["crypto"]["health"], "direction": review["crypto"]["direction"], "runs": review["crypto"]["n"], "scores": review["crypto"]["scores"], "sports": review["sports"]["tests"], "pregame": review["sports"]["archived"]},
                 "output": {"index_html_bytes": len(page.encode()), "index_html_sha256": sha(page)}, "validation": v}
     os.makedirs(os.path.join(ROOT, "data", "site"), exist_ok=True)
     with open(os.path.join(ROOT, "data/site/build.json"), "w", encoding="utf-8", newline="\n") as f:

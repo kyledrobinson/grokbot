@@ -55,3 +55,5 @@ python3 site/quote_health.py
 ```
 
 [Morning cost ceiling and matched holding periods](site/MORNING.md) are included in the offline prediction review.
+
+[Pregame controls and fixed league panel](site/SPORTS.md) compare the crowd, official board and market prices on the same games.

@@ -79,7 +79,7 @@
 <div id="sporthead"></div>
 <label>Watchlist · paste @handles separated by spaces or commas<input id="handles" placeholder="All tracked accounts" autocomplete="off" spellcheck="false"></label>
 <div class="inputs">
-<label>Count<select id="filter"><option value="all">All tracked</option><option value="league">League specialists</option><option value="30">30+ same league</option></select></label>
+<label>Count<select id="filter"><option value="all">All tracked</option><option value="fixed">Fixed league panel · v1</option><option value="league">League specialists</option><option value="30">30+ same league</option></select></label>
 <label>League<select id="league"><option value="">All leagues</option></select></label>
 </div>
 <p id="listnote"></p><div id="matchups" aria-live="polite"></div>
@@ -207,10 +207,21 @@ $('audit').innerHTML='<p>Created '+date(c.created)+'. Stale estimates are histor
  '<p>'+k.positive+' of '+k.finite+' available lower bounds cleared zero. '+(k.quotes-k.finite)+' missing. '+k.wait+' WAIT decisions. Each alternative can fail multiple checks.</p>'+
  table(['Failed check','Count'],Object.entries(c.failures).map(([key,n])=>[esc(key.replaceAll('_',' ')),n]));
 const rec=s.record, arch=s.archived;
-$('snapshot-test').innerHTML='<p>Git history · '+arch.boards+' games had a board committed 30 minutes to 24 hours before kickoff. The last eligible snapshot supplied both votes and price. '+arch.candidates+' games had a clear majority with at least three accounts. Scores require a unique settled matchup.</p>'+
- scores([['Crowd vs midpoint',arch.all],['Underdog subset',arch.dogs]])+
- '<p>Both tests shift the midpoint 3 percentage points toward the majority. Lower error favours the shift. This is a retrospective check. A midpoint does not establish a fill price.</p>';
-$('sporthead').innerHTML='<h3>Moneyline votes</h3><p>Snapshot '+date(s.asof)+'. Each account gets one vote. Opposite picks from the same account and shared post IDs are excluded. Team colours show vote share, not win probability.</p>';
+$('snapshot-test').innerHTML=metrics([
+ ['Backed the favourite',(arch.favorite.n-arch.dogs.n)+' / '+arch.favorite.n],
+ ['Survived any one removal',arch.robust.n+' / '+arch.all.n],
+ ['Fresh 30 min before start',arch.fresh+' / '+arch.boards,'warm']])+
+ '<p>Of '+arch.boards+' pregame snapshots, '+arch.voted+' had a tracked vote and '+arch.candidates+' had a majority of at least three accounts. '+arch.all.n+' matched a settled result. The crowd test moves the midpoint three percentage points toward the majority. The favourite test makes the same adjustment toward the higher-priced team.</p>'+
+ scores([['Crowd vs midpoint',arch.all],['Crowd vs favourite tilt',arch.favorite],['Underdog subset',arch.dogs],['Survives any one removal',arch.robust],['Fresh at 30 min',arch.lock]])+
+ '<p>A majority survives if removing any single voter leaves the same side and at least three voters. Of '+arch.fresh+' games with a price at most one hour old 30 minutes before kickoff, '+arch.locked+' had a majority. '+arch.lock.n+' settled across '+arch.lock.days+' dates.</p>'+
+ '<details><summary>Compare all forecasts on the same '+arch.matchedBoard.n+' games</summary>'+
+ scores([['Crowd tilt',arch.matchedCrowd],['Official combined',arch.matchedBoard],['DraftKings no-vig',arch.matchedDK]])+
+ '<p>Each row uses the same Polymarket midpoint as its baseline. The latest Git snapshot from 30 minutes to 24 hours before kickoff must have both prices and an aligned official forecast. A midpoint does not establish a fill. Lower Brier error is better.</p></details>'+
+ '<div class="game"><div class="eyebrow">Fixed league panel · v1</div><h3>Forward check from '+esc(arch.start)+'</h3>'+
+ '<p>Use accounts with at least ten distinct settled games in that league through December 10, 2026. The roster stays fixed regardless of later results. MLB has only one member and cannot qualify. At least two posted votes must give a clear majority. Use a fresh price at the 30-minute cutoff.</p>'+
+ '<p>'+arch.forwardGames+' eligible snapshots · '+arch.forwardCalls+' majorities · '+arch.forward.n+' graded. '+(arch.hasLog?'Only consistent outcomes matched by game ID count.':'The independent results log is unavailable in this preview.')+'</p>'+
+ (arch.forward.n?scores([['Fixed panel vs midpoint',arch.forward],['Underdog subset',arch.forwardDogs]]):'')+'</div>';
+$('sporthead').innerHTML='<h3>Moneyline votes</h3><p>Snapshot '+date(s.asof)+'. Each account gets one vote. Opposite picks from the same account and shared post IDs are excluded. Team colours show vote share. The watchlist filters the display only.</p>';
 $('sportscores').innerHTML='<p>'+s.picks+' account-game observations across '+s.n+' completed games. Records from the previous three days and the game date are excluded from each voter’s prior.</p>'+scores([['Crowd tilt',s.tests.crowd],['League tilt',s.tests.league],['Crowd vs favourite',s.tests.favorite],['Crowd on underdog',s.tests.underdog]])+
  (rec.games_graded?'<p>Separate official board · '+rec.games_graded+' graded games · '+rec.bets+' paper bets · combined error '+fmt(rec.brier_combined,5)+' vs market '+fmt(rec.brier_market,5)+'.</p>':'');
 for(const league of new Set(s.games.map(g=>g.sport))) $('league').add(new Option(league.toUpperCase(),league));
@@ -223,18 +234,20 @@ function leans(){
  const missing=[...names].filter(n=>!games.some(g=>g.votes.some(v=>v.name===n)));
  $('listnote').textContent=(names.size?names.size+' selected. ':'All accounts. ')+(missing.length?'No matching vote here for '+missing.map(v=>'@'+v).join(', ')+'. ':'')+'Filters use earlier league results only. Watchlist saved locally when storage is available.';
  $('matchups').innerHTML=games.map((g,index)=>{
-  const pool=g.votes.filter(v=>(!names.size||names.has(v.name))&&(f==='all'||(f==='30'?v.n>=30:v.n>=10&&v.excess>0)));
+  const pool=g.votes.filter(v=>(!names.size||names.has(v.name))&&(f==='all'||(f==='fixed'?v.watch:f==='30'?v.n>=30:v.n>=10&&v.excess>0)));
   const n=pool.length, left=pool.filter(v=>!v.side).length, right=n-left;
   const age=Date.now()-Date.parse(g.price), until=Date.parse(g.start)-Date.now(), seen=Date.now()-Date.parse(s.asof);
   const status=until<=0?'Started · archived':!(until>0&&age>=0&&age<=3600000&&seen>=0&&seen<=3600000)?'Unverified price':'Pregame snapshot';
-  const verdict=!n?'No matching votes':left===right?'Split vote':n<2?'Single vote':esc(g.teams[Number(right>left)])+' lean';
+  const minimum=f==='fixed'||f==='league'?2:3;
+  const verdict=!n?'No matching votes':left===right?'Split vote':n<2?'Single vote':n<minimum?'Below vote minimum':esc(g.teams[Number(right>left)])+' lean';
+  const stability=n<minimum||left===right?'':n>minimum&&Math.abs(left-right)>1?' · survives any one removal':' · one removal can erase the signal';
   let tilt='';
-  if(!names.size&&f!=='30'&&n>=(f==='league'?2:3)&&left!==right&&g.pm>0&&g.pm<100&&status==='Pregame snapshot'&&until>=1800000&&until<=86400000){
+  if(!names.size&&f!=='30'&&f!=='fixed'&&n>=minimum&&left!==right&&g.pm>0&&g.pm<100&&status==='Pregame snapshot'&&until>=1800000&&until<=86400000){
    tilt=' · '+esc(g.teams[0])+' test estimate '+fmt(Math.max(1,Math.min(99,g.pm+(left>right?3:-3))),1)+'% vs '+fmt(g.pm,1)+'% midpoint';
   }
   return '<div class="game"><div class="row"><span class="eyebrow">'+esc(g.sport.toUpperCase())+' / '+date(g.start)+'</span><span class="warm">'+status+'</span></div>'+
   '<div class="row"><b>'+esc(g.teams[0])+' · '+left+'</b><b>'+right+' · '+esc(g.teams[1])+'</b></div><div class="split">'+(n?'<i style="width:'+pct(left,n)+'"></i><i style="width:'+pct(right,n)+'"></i>':'')+'</div>'+
-  verdict+tilt+(g.removed?' · '+g.removed+' excluded':'')+
+  verdict+stability+tilt+(g.removed?' · '+g.removed+' excluded':'')+
   (n?'<details data-match="'+index+'"'+(opened.has(String(index))?' open':'')+'><summary>Inspect '+n+' accounts</summary>'+table(['Source','Side','Prior games','Shrunk excess, pp'],pool.map(v=>['@'+esc(v.name),esc(g.teams[v.side]),v.n,v.n?signed(v.excess,2):'—']))+'<p>Excess is wins minus the sum of implied chances, divided by prior games plus 30. Small samples pull toward zero. Sources may still be correlated.</p></details>':'')+'</div>';
  }).join('')||'<p>No tracked games for this league.</p>';
 }

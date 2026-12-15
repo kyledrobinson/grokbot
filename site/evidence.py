@@ -2,6 +2,7 @@
 import datetime as dt
 import direction
 import window_review
+import sports_check
 import quote_health
 import json
 import math
@@ -286,6 +287,7 @@ def sports(ledger, upcoming):
             name = normalize(v['name'])
             prior = [e for d,e in stats[game['sport'],name] if (day-d).days>=4]
             pool.append(dict(name=name,side=teams.index(v['side']),post=post_id(v.get('post')),
+                             watch=name in sports_check.WATCH['leagues'].get(game['sport'],{}) and bool(v.get('post')),
                              n=len(prior), excess=100*sum(prior)/(len(prior)+30)))
         votes = distinct(pool)
         games.append(dict(sport=game['sport'],start=game['start_utc'],teams=teams,
@@ -314,7 +316,7 @@ def committed_boards():
             continue
 
 
-def archived_scores(ledger, boards):
+def archived_scores(ledger, boards, settlements=None):
     """Same price and snapshot for both forecasts. Only unique exact game joins."""
     outcomes = defaultdict(set)
     for i, j, _, side, _, result, *_ in ledger['P']:
@@ -327,55 +329,49 @@ def archived_scores(ledger, boards):
         date = event_date(label,stamp(ledger['meta']['generated_utc']).astimezone(ET).date())
         winner = teams[teams.index(side) if result=='W' else 1-teams.index(side)]
         outcomes[date, league, tuple(sorted(teams))].add((j,winner))
-    last = {}
+    last, identities = {}, defaultdict(set)
     for published, board in boards:
         for g in board.get('games',[]):
-            if not g.get('price_as_of') or not g.get('start_utc'):
+            if not g.get('start_utc') or not g.get('id'):
                 continue
             start = stamp(g['start_utc'])
-            priced = stamp(g['price_as_of'])
-            if not (dt.timedelta(0)<=published-priced<=dt.timedelta(hours=1)
-                    and dt.timedelta(minutes=30)<=start-published<=dt.timedelta(hours=24)):
+            if not dt.timedelta(minutes=30)<=start-published<=dt.timedelta(hours=24):
                 continue
+            teams = tuple(sorted(s['team'] for s in g['sides']))
+            identities[g['id']].add((g['sport'],start,teams,g.get('market_id')))
             if g['id'] not in last or published>last[g['id']][0]:
                 last[g['id']] = published,g
-    tests = defaultdict(list)
-    candidates = 0
-    seen = set()
-    for _,g in last.values():
+    # Do not pick a better-looking earlier price or substitute another market.
+    events = []
+    keys = Counter((stamp(g['start_utc']).astimezone(ET).date(),g['sport'],
+                    tuple(sorted(s['team'] for s in g['sides']))) for _,g in last.values())
+    for published,g in sorted(last.values(),key=lambda pair:(pair[0],pair[1]['id'])):
         teams = [v['team'] for v in g['sides']]
-        if len(teams)!=2 or teams[0]==teams[1]:
+        if len(teams)!=2 or teams[0]==teams[1] or not g.get('price_as_of') or len(identities[g['id']])!=1:
             continue
-        day = stamp(g['start_utc']).astimezone(ET).date()
+        start = stamp(g['start_utc'])
+        lock = start-dt.timedelta(minutes=30)
+        price = stamp(g['price_as_of'])
+        day = start.astimezone(ET).date()
         key = day,g['sport'],tuple(sorted(teams))
+        pm = [s.get('pm') for s in g['sides']]
+        if (keys[key]!=1 or not dt.timedelta(0)<=published-price<=dt.timedelta(hours=1)
+                or not all(map(sports_check.probability,pm)) or abs(sum(pm)-100)>.11):
+            continue
         votes = distinct([dict(name=normalize(v['name']),side=teams.index(v['side']),
                                post=post_id(v.get('post'))) for v in g['tracked']
-                          if v['kind']=='tout' and v['call']=='side' and v['side'] in teams])
-        tally = sum(1-2*v['side'] for v in votes)
-        if len(votes)<3 or tally==0 or key in seen:
-            continue
-        seen.add(key)
-        candidates += 1
-        if len(outcomes[key])!=1:
-            continue
-        y = int(next(iter(outcomes[key]))[1]==teams[0])
-        pm = g['sides'][0]['pm']
-        if pm is None or not 0<pm<100:
-            continue
-        p = pm/100
-        tilt = max(.01,min(.99,p+(.03 if tally>0 else -.03)))
-        pair = day.isoformat(),(tilt-y)**2,(p-y)**2
-        tests['all'].append(pair)
-        if (p-.5)*tally<0:
-            tests['dogs'].append(pair)
-    return dict(boards=len(last), candidates=candidates,
-                **{k:paired(tests[k]) for k in ('all','dogs')})
+                          if v['kind']=='tout' and v['call']=='side' and v['side'] in teams and normalize(v['name'])])
+        y = int(next(iter(outcomes[key]))[1]==teams[0]) if len(outcomes[key])==1 else None
+        prospective = (published.astimezone(ET).date().isoformat()>=sports_check.WATCH['start']
+                       and bool(g.get('market_id')))
+        events.append((day.isoformat(),g,votes,y,lock-price<=dt.timedelta(hours=1),prospective))
+    return dict(boards=len(events), **sports_check.evaluate(events,paired,settlements))
 
 
-def report(ledger, upcoming, db=None, boards=None):
+def report(ledger, upcoming, db=None, boards=None, settlements=None):
     runs = [json.loads(p.read_text(encoding='utf-8')) for p in sorted(RECORDS.glob('MM-*.json'))]
     sport = sports(ledger,upcoming)
-    sport['archived'] = archived_scores(ledger,committed_boards() if boards is None else boards)
+    sport['archived'] = archived_scores(ledger,committed_boards() if boards is None else boards,settlements)
     return {'crypto':crypto(runs, db), 'sports':sport}
 
 
@@ -389,9 +385,14 @@ if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--db', type=Path, help='Optional Captain database, read-only')
     parser.add_argument('--html', action='store_true')
+    parser.add_argument('--picks', type=Path, help='Optional private JSONL for stable forward settlements')
     args = parser.parse_args()
+    settlements = None
+    if args.picks:
+        with args.picks.open(encoding='utf-8') as log:
+            settlements = sports_check.wins_by_id(log)
     db = sqlite3.connect(args.db.resolve().as_uri()+'?mode=ro', uri=True) if args.db else None
-    data = report(*(json.loads((ROOT/'data/sports'/f'{k}.json').read_text()) for k in ('ledger','upcoming')),db)
+    data = report(*(json.loads((ROOT/'data/sports'/f'{k}.json').read_text()) for k in ('ledger','upcoming')),db,settlements=settlements)
     if args.html:
         print('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GrokBot · Prediction review</title><body style="margin:0;background:#101922"><main style="max-width:1080px;margin:auto">'+markup(data)+'</main></body></html>')
     else:
