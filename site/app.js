@@ -414,7 +414,7 @@
   function wlp(a) { var w = 0, l = 0, p = 0; a.forEach(function (x) { if (x.r === 'W') w++; else if (x.r === 'L') l++; else p++; }); return w + '-' + l + (p ? '-' + p : ''); }
   function dshort(t) { var d = new Date(t); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); }
 
-  var CHARTS = [], LEDGER = null, BOX = null;
+  var CHARTS = [], LEDGER = null, BOX = null, LEDGER_STATE = 0; // LEDGER_STATE: 0 = not requested yet, 1 = loading, 2 = settled (loaded or failed)
   function card(id, title, cap) { return '<div class="chart" id="' + id + '"><h3>' + esc(title) + '</h3><p class="muted cap">' + cap + '</p><div class="legendhost"></div><div class="body"></div><p class="sum"></p></div>'; }
   var sec = document.createElement('section'); sec.id = 'charts';
   sec.innerHTML = '<h2>Charts <span class="sub">paper results at a glance · losses shown as they are</span></h2><div class="chgrid">' +
@@ -458,7 +458,8 @@
         if (all && base) sum.innerHTML = 'All calls ' + all.bars[0].text.split(' ')[0] + ' / ' + all.bars[1].text.split(' ')[0] + ' vs always-flat ' + base.bars[0].text.split(' ')[0] + ' / ' + base.bars[1].text.split(' ')[0] + ' (1 hour / close)';
       });
     } else ['c-gates', 'c-calls'].forEach(function (id) { document.querySelector('#' + id + ' .body').innerHTML = '<p class="muted">Could not load box_summary.json. Open the page over http(s), not from a file.</p>'; });
-    if (LEDGER) {
+    if (!LEDGER && LEDGER_STATE < 2) { /* ledger cards keep their placeholder until ledger.json is requested and settles */ }
+    else if (LEDGER) {
       var all = sportsPicks(LEDGER), mine = all.filter(function (p) { return p.f[1] === 'kyle'; });
       put('c-kline', function (el, body, sum) {
         if (!mine.length) throw new Error('no graded picks'); var c = 0, n = 0;
@@ -488,8 +489,24 @@
         lineChart(body, pts, { label: 'Running P&L backing every tracked bettor', yfmt: function (v, last) { return last ? money(v, 0) : axisMoney(v); }, xl: [{ x: order[0], label: dshort(order[0]) }, { x: order[order.length - 1], label: dshort(order[order.length - 1]) }] });
         sum.innerHTML = n.toLocaleString('en-US') + ' graded picks · ' + wlp(all) + ' · <span class="' + cls(net) + '">' + money(net) + '</span> · ROI <span class="' + cls(net) + '">' + (net / (n * 10) * 100).toFixed(1) + '%</span>';
       });
-    } else ['c-kline', 'c-kday', 'c-klg', 'c-crowd'].forEach(function (id) { document.querySelector('#' + id + ' .body').innerHTML = '<p class="muted">Could not load ledger.json. Open the page over http(s), not from a file.</p>'; });
+    } else ['c-kline', 'c-kday', 'c-klg', 'c-crowd'].forEach(function (id) { document.querySelector('#' + id + ' .body').style.minHeight = ''; document.querySelector('#' + id + ' .body').innerHTML = '<p class="muted">Could not load ledger.json. Open the page over http(s), not from a file.</p>'; });
   }
   var tmr; window.addEventListener('resize', function () { clearTimeout(tmr); tmr = setTimeout(draw, 150); });
-  Promise.all([getJSON(NS + 'sports/ledger.json').catch(function () { return null; }), getJSON(NS + 'crypto/box_summary.json').catch(function () { return null; })]).then(function (r) { LEDGER = r[0]; BOX = r[1]; draw(); });
+  // box_summary.json is small and loads right away. ledger.json is ~650 KB, so it is requested only when one of the four ledger-backed
+  // chart cards is at least 25% on screen (at once where IntersectionObserver is missing). The bettor table already loads it on demand.
+  // Until then each card holds its final 200px chart height and a one-line summary slot, so the chart filling in does not move the page.
+  var ledgerCards = ['c-kline', 'c-kday', 'c-klg', 'c-crowd'].map(function (id) { return document.getElementById(id); });
+  ledgerCards.forEach(function (c) { var b = c.querySelector('.body'); b.style.minHeight = '200px'; b.innerHTML = '<p class="muted">Loads when this chart scrolls into view.</p>'; c.querySelector('.sum').innerHTML = '&nbsp;'; });
+  function loadLedger() {
+    if (LEDGER_STATE) return; LEDGER_STATE = 1;
+    getJSON(NS + 'sports/ledger.json').catch(function () { return null; }).then(function (j) { LEDGER = j; LEDGER_STATE = 2; draw(); });
+  }
+  // Watch the ledger cards only once box_summary.json has filled the cards above them, so the 25% test uses their final position.
+  function watchLedger() {
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); loadLedger(); } }, { threshold: 0.25 });
+      ledgerCards.forEach(function (c) { io.observe(c); });
+    } else loadLedger();
+  }
+  getJSON(NS + 'crypto/box_summary.json').catch(function () { return null; }).then(function (b) { BOX = b; draw(); watchLedger(); });
 })();
