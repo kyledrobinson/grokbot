@@ -7,7 +7,7 @@
 Reads only: the newest official record in captain-v3/research/math_momentum/records/, data/crypto/, data/sports/,
 and (to verify Kyle's record) /workspace/sports-picks/picks.jsonl. Writes only: index.html, data/site/build.json.
 Never writes under captain-v3/. Stdlib only, no network."""
-import datetime as dt, glob, hashlib, html, json, math, os, re, shutil, subprocess, sys, tempfile
+import datetime as dt, glob, hashlib, html, json, math, os, re, shutil, subprocess, sys
 
 
 class _EasternTZ(dt.tzinfo):
@@ -660,6 +660,41 @@ def _attr(m):
     return html.unescape(m.group(1) if m.group(1) is not None else m.group(2))
 
 
+_JS_CACHE_FILE = os.path.join(os.environ.get("TEMP") or os.environ.get("TMP") or os.environ.get("TMPDIR") or "/tmp", "grokbot_js_check_cache.json")
+
+
+def _check_js_syntax(js_blob):
+    """node --check the inline scripts. Returns True/False, or None when node is missing. Only successes are cached, keyed by the
+    sha256 of the exact script text, so a changed script is always re-checked and a failure is never remembered."""
+    digest = sha(js_blob)
+    cache = {}
+    try:
+        with open(_JS_CACHE_FILE, encoding="utf-8") as f:
+            cache = json.load(f)
+        if isinstance(cache, dict) and cache.get(digest) is True:
+            return True
+    except Exception:
+        cache = {}
+    if not isinstance(cache, dict):
+        cache = {}
+    node = shutil.which("node")
+    if not node:
+        return None
+    ok = subprocess.run([node, "--check"], input=js_blob, capture_output=True, text=True, encoding="utf-8").returncode == 0
+    if ok:
+        try:
+            cache[digest] = True
+            if len(cache) > 64:
+                cache = {digest: True}
+            tmp = _JS_CACHE_FILE + f".{os.getpid()}.tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(cache, f)
+            os.replace(tmp, _JS_CACHE_FILE)
+        except Exception:
+            pass
+    return ok
+
+
 def validate(page):
     """Same checks as the old HTMLParser-based validator (balanced tags, ids, links, anchors, root-absolute and http:// refs), done with
     precompiled regexes over the page with script/style bodies and comments stripped."""
@@ -700,14 +735,9 @@ def validate(page):
         if m and not os.path.exists(os.path.join(ROOT, m.group(1))): issues.append(f"repo link to missing path {m.group(1)}")
     if re.search(r'(src|href)="/(?!/)', page): issues.append("root-absolute asset path")
     if "http://" in re.sub(r"http://www\.w3\.org", "", page): issues.append("insecure http:// reference (mixed content on Pages)")
-    js_ok = None
-    if shutil.which("node"):
-        scripts = re.findall(r"<script>(.*?)</script>", page, re.S)
-        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
-            f.write("\n;".join(scripts)); tmp = f.name
-        js_ok = subprocess.run(["node", "--check", tmp], capture_output=True, text=True).returncode == 0
-        os.remove(tmp)
-        if not js_ok: issues.append("inline script failed node --check")
+    scripts = re.findall(r"<script>(.*?)<\/script>", page, re.S)
+    js_ok = _check_js_syntax("\n;".join(scripts))
+    if js_ok is False: issues.append("inline script failed node --check")
     try:
         json.loads(re.search(r'id="gb-data">(.*?)</script>', page, re.S).group(1).replace("<\\/", "</"))
     except Exception as e:
