@@ -53,3 +53,5 @@ The prediction review includes a forward comparison from December 15, 2026 on ma
 ```sh
 python3 site/quote_health.py
 ```
+
+[Morning cost ceiling and matched holding periods](site/MORNING.md) are included in the offline prediction review.

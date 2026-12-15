@@ -57,6 +57,7 @@
 <div id="perps">
 <div class="note" id="date-range"></div><div id="phase2"></div>
 <div id="forward-review"></div>
+<div id="window-review"></div>
 <details open><summary>Compare gross returns with verified costs</summary>
 <p>After ten training dates, gross, cost and after-cost averages use only windows with a verified quote for the chosen side. The last column shows what happened in the excluded windows. Costs are estimates at forecast creation, before the later window. Fills are unknown. The original tilt selects the more likely side. Momentum follows the last 15-minute return. Ridge learns from prior dates.</p>
 <label>Stressed cost multiplier<select id="stress-factor"><option value="0">1×</option><option value="1">1.5×</option><option value="2">2×</option></select></label>
@@ -159,8 +160,24 @@ if(d.forward){
  $('forward-review').innerHTML='<h3>Forward check · from '+esc(f.start)+'</h3><p>One asset per block, minimum 50% breakout forecast. Compare the model and 15-minute momentum against WAIT at zero. '+
  (f.slots?f.slots+' candidate blocks. After-cost estimates use verified sides only.</p>'+table(['Signal','Windows','Gross bp','Verified','After cost bp'],f.rows.map(r=>[esc(r.label),r.n,asBP(r.model),r.priced.n,asBP(r.stress[0])])):'No qualifying blocks in this snapshot yet.</p>');
 }
+function windowPanel(multiple){
+ const w=c.windows;
+ if(!w)return;
+ const pools=[['All cutoffs',w.allDay],['Morning',w.early],['Morning ≥50%',w.high]];
+ $('window-review').innerHTML='<h3>Could even the better side cover costs?</h3>'+
+ '<p>Pick the highest breakout forecast at each cutoff. Compare both directions after the fact on the next 15-minute spot window. The ceiling forces one side every time. WAIT would earn zero. Only windows with both quotes verified at forecast creation enter the average.</p>'+
+ table(['Cutoffs','Selected','Scored','Both quotes','Cleared costs','Ceiling, bp','95% interval'],pools.map(([name,pool])=>{
+  const r=pool.scenarios[multiple];
+  return [name,pool.candidates,pool.observed,pool.paired,r.n? r.cleared+' / '+r.n:'—',asBP(r.model),interval(r,2)];
+ }))+
+ '<p>Morning includes Toronto cutoffs from 06:15 through 07:00. Rows overlap. Cost multiplier '+[1,1.5,2][multiple]+'× follows the setting below. These are estimates, and the better side is unknowable at entry.</p>'+
+ '<details><summary>Does a longer hold help at 06:30?</summary><p>'+w.matched+' of '+w.starts+' mornings had both signals and five consecutive prices from 06:30 to 07:30. '+Object.entries(w.assets).map(([k,n])=>esc(k)+' '+n).join(' · ')+
+ '</p>'+table(['Hold','Mean absolute bp','Original gross bp','95% interval','Momentum gross bp','95% interval'],w.holds.map(r=>[r.minutes+' min',fmt(r.absolute),asBP(r.tilt.model),interval(r.tilt,2),asBP(r.momentum.model),interval(r.momentum,2)]))+
+ '<p>Use the same 06:15 selection across all holds. Longer holds lack duration-matched costs. These retrospective comparisons use no leverage or fills.</p></details>';
+}
 function costPanel(){
  const multiple=Number($('stress-factor').value);
+ windowPanel(multiple);
  const rows=[...d.tests,...d.cross,...d.top.map(r=>({...r,label:'One · '+r.label}))];
  $('matched').innerHTML=table(['Signal','Verified','Gross bp','Cost bp','After cost bp','Unpriced gross bp'],rows.map(r=>[
  esc(r.label),r.priced.n+' / '+r.n,asBP(r.priced.model),fmt(r.priced.control*[1,1.5,2][multiple]),asBP(r.stress[multiple]),asBP(r.unpriced)]));

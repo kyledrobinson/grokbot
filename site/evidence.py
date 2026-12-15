@@ -1,6 +1,7 @@
 """Offline diagnostics for the paper dashboard. No orders, writes or API calls."""
 import datetime as dt
 import direction
+import window_review
 import quote_health
 import json
 import math
@@ -179,7 +180,8 @@ def crypto(records, db=None):
                 costs.append(dict(coin=m, side=side, quote=q.get('quoted_at'), status=q.get('status'),
                                   gross=(a['ev_'+side+'_net']+c['total_stressed'])/c['notional_usd']*1e4,
                                   hurdle=c['total_stressed']/c['notional_usd']*1e4))
-    return dict(direction=direction.evaluate(forecasts, paired, db is not None,
+    windows = window_review.review(direction.one_per_block(forecasts), runs, close, paired) if db is None else None
+    return dict(windows=windows, direction=direction.evaluate(forecasts, paired, db is not None,
                                           (latest['config_hash'], latest['code_hash'])),
                 health=quote_health.audit(runs), counts=dict(counts), failures=dict(gates), days=by_day, n=len(runs),
                 excluded=len(records)-len(runs), delay=median(delay), created=latest['created_ts'],
